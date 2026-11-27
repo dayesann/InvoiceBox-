@@ -10,17 +10,19 @@
   <script type="module" crossorigin src="/assets/app.js"></script>
   <link rel="stylesheet" crossorigin href="/assets/index-AFtD159l.css">
   <link rel="stylesheet" href="/assets/association.css">
+  <link rel="stylesheet" href="/assets/motion.css">
 </head>
 <body>
 
 <div id="err-bar"></div>
-<div id="loading">生成中...</div>
-<div id="print-overlay"><div class="spinner"></div><span>正在准备打印...</span></div>
+<div id="loading" role="status" aria-live="polite"><span class="loading-dot" aria-hidden="true"></span><span>正在更新预览…</span></div>
+<div id="print-overlay" role="status" aria-live="polite"><div class="print-dialog-card"><div class="spinner"></div><span>正在准备打印...</span><div class="print-progress-track" aria-hidden="true"><div class="print-progress-fill"></div></div><p class="print-tip">若开启 TUN/VPN 代理导致连不上局域网打印机，可先下载 PDF 后用系统阅读器打印</p></div></div>
 
 <div id="app" v-cloak>
         <header class="top-bar app-header">
             <div class="brand"><span class="brand-mark"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#archive"></use></svg></span><h1>发票盒子</h1><span class="app-version" :title="'应用版本 ' + appVersion">v{{ appVersion }}<span v-if="appChannel"> · {{ appChannel }}</span></span></div>
             <div class="seg-ctrl" role="tablist" aria-label="材料预览">
+                <span class="seg-thumb" aria-hidden="true"></span>
                 <button class="seg-item" role="tab" :aria-selected="view==='preview'" :class="{active: view==='preview'}" @click="changeView('preview')"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#files"></use></svg>拼版预览</button>
                 <button class="seg-item" role="tab" :aria-selected="view==='report'" :class="{active: view==='report'}" @click="changeView('report')"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#archive"></use></svg>报销单</button>
             </div>
@@ -36,14 +38,25 @@
 
     <div class="sidebar">
         <div class="brand-row library-heading">
-            <h2>本次单据 <span>{{ list.length }}</span></h2>
+            <h2>本次单据 <span v-roll="{ value: list.length, decimals: 0 }">0</span></h2>
 
             <button id="clear-trigger" class="clear-button" :disabled="uploading || printing || !list.length" @click="clearAll"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#trash"></use></svg>清空</button>
         </div>
-        <button class="upload-area" :disabled="uploading || printing" @click="$refs.file.click()" @dragover.prevent="dragOver=true" @dragleave="dragOver=false" @drop.prevent="handleDrop($event)" :class="{'drag-over': dragOver}">
-            <svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#plus"></use></svg><span><span class="upload-title">{{ uploading ? '正在识别…' : '添加文件' }}</span><span class="upload-types">PDF · OFD · JPG · PNG</span></span>
+        <button class="upload-area" :disabled="uploading || printing" @click="$refs.file.click()" @dragenter.prevent="dragOver=true" @dragover.prevent="dragOver=true" @dragleave="dragOver=false" @drop.prevent="handleDrop($event)" :class="{'drag-over': dragOver, 'is-uploading': uploading}">
+            <svg class="ui-icon" :class="{'is-spinning': uploading}" aria-hidden="true"><use :href="uploading ? '/icons/lucide.svg#refresh-cw' : '/icons/lucide.svg#plus'"></use></svg><span><span class="upload-title">{{ uploading ? '正在识别…' : '添加文件' }}</span><span class="upload-types">PDF · OFD · JPG · PNG</span></span>
         </button>
         <input type="file" class="file-input" ref="file" multiple accept=".pdf,.ofd,.png,.jpg,.jpeg" @change="handleUpload">
+        <details v-if="invoiceCopies.length && !uploading" class="invoice-copies" :open="invoiceCopies.some(group => group.state==='pending')">
+            <summary>重复发票 {{ invoiceCopies.length }} 组 · 待确认 {{ invoiceCopies.filter(group => group.state==='pending').length }} 组</summary>
+            <div v-for="group in invoiceCopies" :key="group.key" class="invoice-copy-group">
+                <strong>{{ group.state==='pending' ? '疑似重复，暂计一笔' : group.state==='separate' ? '已选择分别计费' : group.evidence==='number' ? '票号相同，计一笔' : '已确认为同一笔' }}</strong>
+                <div v-for="copy in group.copies" :key="copy.id" class="invoice-copy-name">{{ copy.original_name }}{{ group.state!=='separate' && copy.id===group.primary.id ? '（排版使用）' : '' }}</div>
+                <div v-if="group.evidence==='filename'" class="association-actions">
+                    <button type="button" :disabled="printing || group.state==='merged'" @click="chooseInvoiceCopies(group.key,'merged')">确认为一笔</button>
+                    <button type="button" :disabled="printing || group.state==='separate'" @click="chooseInvoiceCopies(group.key,'separate')">确认为两笔</button>
+                </div>
+            </div>
+        </details>
         <div class="search-bar">
             <div class="search-field"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#search"></use></svg><input v-model="searchText" aria-label="搜索单据" placeholder="搜索单据" @click.stop></div>
             <select v-model="filterCat" aria-label="费用分类" @click.stop>
@@ -62,13 +75,14 @@
                 <option value="name">文件名</option>
             </select>
         </div>
-        <div class="list" :inert="uploading || printing" @dragover.prevent>
+        <div class="list" :inert="uploading || printing" @dragover.prevent="dragOverList($event)" @dragleave="dragLeaveList($event)">
             <div v-if="list.length && filteredList.length===0" class="list-empty">没有找到匹配的单据</div>
+            <TransitionGroup :name="cardTransitionName" tag="div" class="list-cards" @before-leave="onCardBeforeLeave">
             <div v-for="(item, idx) in filteredList" :key="item.id"
                  class="card" :data-role="documentRole(item)" :id="'invoice-'+item.id" draggable="true"
                  @click="scrollToPage(item.id)"
-                 @dragstart="dragStart(item.id,$event)" @dragenter.prevent="dragEnter(item.id)" @dragover.prevent @drop.stop.prevent="dropOnCard(item.id)" @dragend="dragEnd"
-                 :class="{dragging: dragIdx===item.id, 'drop-target': dragHover===item.id && dragIdx!==item.id, focused: focusedId===item.id}">
+                 @dragstart="dragStart(item.id,$event)" @dragenter.prevent="dragEnter(item.id)" @dragleave="dragLeaveCard(item.id,$event)" @dragover.prevent @drop.stop.prevent="dropOnCard(item.id)" @dragend="dragEnd"
+                 :class="{dragging: dragIdx===item.id, 'drop-target': dragHover===item.id && dragIdx!==item.id && dragIdx!==-1, 'drop-link-target': dropIntent(item)==='link', 'drop-sort-target': dropIntent(item)==='sort', focused: focusedId===item.id, 'is-pinged': pingedId===item.id, 'is-just-added': recentAddedIds.includes(item.id)}">
                 <div class="card-top">
                     <select v-model="item.category" class="tag-select" @change="changeCategory(item)" @click.stop>
                         <option v-for="opt in ['打车费','公共交通','行程单','住宿','餐饮','火车票','机票','专票','办公','其他']" :value="opt">{{opt}}</option>
@@ -77,45 +91,51 @@
                 </div>
                 <div class="card-content">
                     <input class="name-input" :value="item.display_name" @blur="item.display_name=$event.target.value; update(item).then(reloadInvoices)" @click.stop :title="item.display_name" placeholder="(未命名)">
-                    <div class="money-field"><span>¥</span> <input v-model="item.amount" @blur="update(item,true).then(reloadInvoices)" class="money-input" :aria-label="'金额 '+item.display_name" @click.stop></div>
+                    <div class="money-field"><span>¥</span> <input v-model="item.amount" @focus="rememberAmount(item)" @blur="commitAmount(item,$event)" class="money-input" :aria-label="'金额 '+item.display_name" @click.stop></div>
                 </div>
+                <div class="original-name" :title="'原文件名：' + item.original_name">原文件：{{ item.original_name }}</div>
                 <div class="card-meta">
-                    <span class="document-label" :title="item.association_reason || ''">{{ bundle.labels[item.id] }}{{ documentRole(item)==='attachment' ? ' · 不计金额' : '' }}{{ item.association_state==='suggested' ? ' · 自动' : '' }}</span>
+                    <span class="document-label" :title="item.association_reason || ''">{{ bundle.labels[item.id] }}{{ documentRole(item)==='attachment' ? ' · 不计金额' : '' }}{{ item.association_state==='suggested' ? ' · 自动关联待核对' : '' }}</span>
                     <span class="card-route" :title="item.route" v-if="item.route && (item.category === '机票' || item.category === '火车票')">{{ item.route }}</span>
                     <button v-if="documentRole(item)==='attachment'" class="association-toggle" type="button" @click.stop="toggleAssociation(item.id)" :aria-expanded="associationOpen===item.id">关联</button>
                 </div>
-                <div v-if="documentRole(item)==='attachment' && associationOpen===item.id" class="association-control" @click.stop @dragstart.stop>
-                    <label :for="'association-'+item.id">关联的费用项</label>
-                    <select :id="'association-'+item.id" :value="item.parent_id || ''" @change="setAssociation(item,$event.target.value)">
-                        <option value="">不关联</option>
-                        <option v-for="expense in list.filter(row => documentRole(row)==='expense')" :key="expense.id" :value="expense.id">{{ expense.display_name }} · ¥{{ Number(expense.amount || 0).toFixed(2) }}{{ (item.association_candidates || []).includes(expense.id) ? '（候选）' : '' }}</option>
-                    </select>
-                    <p>{{ item.association_state==='suggested' ? '建议关联：' : item.association_state==='confirmed' ? '已确认：' : '待处理：' }}{{ item.association_reason }}</p>
-                    <p v-if="item.association_warning" class="association-warning">请核对：{{ item.association_warning }}</p>
-                    <div class="association-actions">
-                        <button v-if="item.association_state==='suggested'" type="button" @click="confirmAssociation(item)">确认关联</button>
-                        <button v-if="item.association_state==='unmatched' && item.association_origin!=='rejected'" type="button" @click="setAssociation(item,'')">保持不关联</button>
-                        <button type="button" @click="retryAssociation(item)">重新匹配</button>
+                <Transition name="ib-collapse">
+                <div v-if="documentRole(item)==='attachment' && associationOpen===item.id" class="ib-collapse-wrap" @click.stop @dragstart.stop>
+                    <div class="ib-collapse-inner association-control">
+                        <label :for="'association-'+item.id">关联的费用项</label>
+                        <select :id="'association-'+item.id" :value="item.parent_id || ''" @change="setAssociation(item,$event.target.value)">
+                            <option value="">不关联</option>
+                            <option v-for="{primary:expense} in bundle.groups" :key="expense.id" :value="expense.id">{{ expense.display_name }} · ¥{{ Number(expense.amount || 0).toFixed(2) }}{{ (item.association_candidates || []).includes(expense.id) ? '（候选）' : '' }}</option>
+                        </select>
+                        <p>{{ item.association_state==='suggested' ? '建议关联：' : item.association_state==='confirmed' ? '已确认：' : '待处理：' }}{{ item.association_reason }}</p>
+                        <p v-if="item.association_warning" class="association-warning">请核对：{{ item.association_warning }}</p>
+                        <div class="association-actions">
+                            <button v-if="item.association_state==='suggested'" type="button" @click="confirmAssociation(item)">确认关联</button>
+                            <button v-if="item.association_state==='unmatched' && item.association_origin!=='rejected'" type="button" @click="setAssociation(item,'')">保持不关联</button>
+                            <button type="button" @click="retryAssociation(item)">重新匹配</button>
+                        </div>
                     </div>
                 </div>
+                </Transition>
 
             </div>
+            </TransitionGroup>
         </div>
         <div class="toast-container" id="toastBox"></div>
-        <div class="status-bar"><span>报销合计</span><strong>¥ {{ total.toFixed(2) }}</strong></div>
+        <div class="status-bar"><span>报销合计</span><strong v-roll="{ value: total, decimals: 2, prefix: '¥ ' }">¥ 0.00</strong></div>
     </div>
 
     <div class="main">
         <div class="workspace" :class="{'is-empty':!list.length}">
-            <template v-if="view==='preview' || printing || !list.length">
-                <div v-for="(page, idx) in pages" :key="idx" :id="'page-'+idx" class="paper a4-page">
+            <div v-if="view==='preview' || printing || !list.length" class="view-stage-preview" :class="{'is-entering-left': viewDirection==='backward' && list.length}">
+                <div v-for="(page, idx) in pages" :key="idx" :id="'page-'+idx" class="paper a4-page" :class="{'is-pinged': pingedPage===idx}" :style="{'--ib-stagger': idx}">
                     <div class="page-num">第 {{ idx + 1 }} 页</div>
-                    <div class="full-page"><img v-if="page[0]" :src="page[0]"></div>
+                    <div class="full-page"><img v-if="page[0]" :src="page[0]" decoding="async"></div>
                 </div>
-                <div v-if="list.length===0" class="empty-state"><div class="empty-mark"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#files"></use></svg></div><h2>还没有发票</h2><button class="btn" @click="$refs.file.click()"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#plus"></use></svg>添加发票</button></div>
-            </template>
+                <div v-if="list.length===0" class="empty-state"><div class="empty-mark"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#files"></use></svg></div><h2>还没有发票</h2><p class="empty-sub">拖入或点击添加 PDF、OFD 或票据图片</p><button class="btn" @click="$refs.file.click()"><svg class="ui-icon" aria-hidden="true"><use href="/icons/lucide.svg#plus"></use></svg>添加发票</button></div>
+            </div>
 
-            <div v-show="(view==='report' && list.length) || printing" class="report-paper">
+            <div v-show="(view==='report' && list.length) || printing" class="report-paper view-stage-report" :class="{'is-entering-right': viewDirection==='forward'}">
                 <div class="report-sheet">
                     <h2>费用报销单</h2>
                     <div class="report-meta">
@@ -143,13 +163,15 @@
             </div>
         </div>
     </div>
+    <Transition name="ib-modal">
     <div class="modal-overlay" v-if="reviewOpen" @click.self="reviewOpen=false">
         <div class="modal-box review-box" role="dialog" aria-modal="true" aria-label="导出前核对">
-            <h4>导出前核对</h4>
+            <h4>导出前核对 <span v-if="issues.some(i => i.kind !== 'cross_format_pending')" class="review-progress">已确认 {{ issues.filter(i => i.kind !== 'cross_format_pending' && acknowledgedIssues.includes(i.key)).length }} / {{ issues.filter(i => i.kind !== 'cross_format_pending').length }}</span></h4>
             <p>以下 {{ issues.length }} 项需要核对。可返回原件修改；确认保留的情况请逐项勾选，再继续{{ pendingAction==='print' ? '打印' : '下载' }}。</p>
             <div class="review-list">
                 <div v-for="issue in issues" :key="issue.key" class="review-item">
-                    <label><input type="checkbox" v-model="acknowledgedIssues" :value="issue.key">{{ issue.message }}</label>
+                    <p v-if="issue.kind==='cross_format_pending'">{{ issue.message }}</p>
+                    <label v-else><input type="checkbox" v-model="acknowledgedIssues" :value="issue.key">{{ issue.message }}</label>
                     <button @click="focusIssue(issue)">定位原件 / 修改</button>
                 </div>
             </div>
@@ -159,6 +181,8 @@
             </div>
         </div>
     </div>
+    </Transition>
+    <Transition name="ib-modal">
     <div class="modal-overlay" v-if="modalType" @click.self="modalType=null">
         <div class="modal-box" role="dialog" aria-modal="true" :aria-label="modalType === 'delete' ? '删除这份单据？' : '清空全部单据？'" @click.stop>
             <h4>{{ modalType === 'delete' ? '删除这份单据？' : '清空全部单据？' }}</h4>
@@ -170,6 +194,7 @@
             </div>
         </div>
     </div>
+    </Transition>
 </div>
 
 </body>

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InvoiceBox V6.6.0</title>
     <link rel="stylesheet" href="/static/index.min.css" />
     <script src="/static/vue.global.js"></script>
@@ -9,63 +10,178 @@
     <script src="/static/icons.js"></script>
     <style>
         [v-cloak] { display: none; }
-        :root { --bg: #F5F7FA; --accent: #007AFF; --text: #1D1D1F; --border: #E5E6EB; }
-        * { box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif; }
-        body { margin: 0; background: var(--bg); height: 100vh; display: flex; justify-content: center; align-items: center; color: var(--text); }
+        :root {
+            --bg: #E9EDF5;
+            --surface: #FFFFFF;
+            --surface-soft: #F0F3F9;
+            --sidebar-bg: #F7F9FD;
+            --main-bg: #E9EDF4;
+            --accent: #007AFF;
+            --accent-hover: #0062CC;
+            --accent-soft: #EDF3FF;
+            --text: #1D1D1F;
+            --text-secondary: #69758B;
+            --text-muted: #8E95A5;
+            --border: #E1E6EF;
+            --danger: #E04F47;
+            --danger-soft: #FAEEEE;
+            --ok: #28A745;
+            --warn: #E6A23C;
+            --seg-bg: #EEF1F6;
+            --seg-thumb: #FFFFFF;
+            --ib-backdrop: rgba(20, 26, 38, 0.34);
+            --ib-surface-elevated: rgba(255, 255, 255, 0.94);
+            --ib-ping-ring: rgba(0, 122, 255, 0.42);
+            --ib-ping-soft: rgba(0, 122, 255, 0.14);
+            --ib-ease-spring: cubic-bezier(0.22, 1.16, 0.36, 1);
+            --ib-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --ib-ease-in: cubic-bezier(0.4, 0, 1, 1);
+            --ib-ease-io: cubic-bezier(0.45, 0, 0.55, 1);
+            --ib-dur-tap: 90ms;
+            --ib-dur-micro: 150ms;
+            --ib-dur-fast: 200ms;
+            --ib-dur-base: 260ms;
+            --ib-dur-panel: 300ms;
+            --ib-paper-zoom: 1;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+        body { margin: 0; background: radial-gradient(ellipse at top left, #F7F9FF, transparent 60%), var(--bg); height: 100dvh; display: flex; justify-content: center; align-items: center; color: var(--text); overflow: hidden; }
 
-        #app { width: 98vw; height: 96vh; background: #fff; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); display: flex; overflow: hidden; border: 1px solid rgba(0,0,0,0.05); }
+        button, input, select, textarea { font: inherit; }
+        button, input, select, summary { -webkit-tap-highlight-color: transparent; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), border-color var(--ib-dur-micro) var(--ib-ease-io), color var(--ib-dur-micro) var(--ib-ease-io), opacity var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-        .top-bar { height: 56px; background: #fff; border-bottom: 1px solid #E4E7ED; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; position: relative; z-index: 100; }
+        #app { width: 98vw; height: 96vh; background: var(--surface); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.06); display: flex; overflow: hidden; border: 1px solid var(--border); }
 
-        .seg-ctrl { background: #f1f1f1; padding: 3px; border-radius: 8px; display: flex; z-index: 1000; cursor: pointer; pointer-events: auto; }
-        .seg-item { padding: 5px 24px; font-size: 13px; border-radius: 6px; cursor: pointer; color: #666; transition: 0.2s; font-weight: 500; }
-        .seg-item:hover { background: #e6e6e6; }
-        .seg-item.active { background: #fff; color: #000; box-shadow: 0 2px 5px rgba(0,0,0,0.1); font-weight: bold; cursor: default; }
+        .top-bar { height: 58px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; position: relative; z-index: 100; flex-shrink: 0; gap: 12px; }
 
-        .actions { display: flex; gap: 10px; z-index: 100; }
+        .seg-ctrl, .sidebar-seg { background: var(--seg-bg); padding: 3px; border-radius: 10px; display: flex; position: relative; isolation: isolate; border: 1px solid rgba(0,0,0,0.04); }
+        .seg-ctrl { cursor: pointer; }
+        .seg-thumb { position: absolute; top: 3px; left: 0; bottom: 3px; border-radius: 7px; background: var(--seg-thumb); box-shadow: 0 1px 4px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.04); z-index: 0; opacity: 0; pointer-events: none; will-change: transform, width; transition: transform var(--ib-dur-base) var(--ib-ease-spring), width var(--ib-dur-base) var(--ib-ease-spring), opacity var(--ib-dur-micro) var(--ib-ease-out); }
+        .seg-thumb.is-instant { transition: none !important; }
+        .seg-item, .sidebar-seg-item { position: relative; z-index: 1; padding: 5px 20px; font-size: 13px; border-radius: 7px; cursor: pointer; color: var(--text-secondary); font-weight: 500; user-select: none; transition: color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .sidebar-seg-item { flex: 1; text-align: center; padding: 5px 0; font-size: 12px; }
+        .seg-item:hover:not(.active), .sidebar-seg-item:hover:not(.active) { color: var(--text); }
+        .seg-item.active, .sidebar-seg-item.active { color: var(--text); font-weight: 600; }
+        .seg-item:active, .sidebar-seg-item:active { transform: scale(0.97); }
 
-        /* 🔥 修复1：找回了丢失的 svg 尺寸限制，按钮图标恢复正常大小 */
-        .btn { border: none; padding: 0 16px; height: 36px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+        .actions { display: flex; gap: 8px; z-index: 100; flex-wrap: wrap; justify-content: flex-end; }
+
+        .btn { border: none; padding: 0 14px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 5px; user-select: none; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), border-color var(--ib-dur-micro) var(--ib-ease-io), color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .btn:active:not(:disabled) { transform: scale(0.965); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .btn svg { width: 16px; height: 16px; }
 
-        .btn-print { background: #F2F2F7; color: #333; } .btn-print:hover { background: #E5E5EA; }
-        .btn-ghost { background: transparent; color: #007AFF; border: 1px solid #E5E6EB; } .btn-ghost:hover { background: #ECF5FF; }
-        .btn-dl { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(0,122,255,0.3); } .btn-dl:hover { transform: translateY(-1px); background: #0062CC; }
+        .btn-print { background: var(--surface-soft); color: var(--text); } .btn-print:hover:not(:disabled) { background: var(--border); }
+        .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); } .btn-ghost:hover:not(:disabled) { background: var(--accent-soft); border-color: rgba(0,122,255,0.3); }
+        .btn-dl { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(0,122,255,0.28); } .btn-dl:hover:not(:disabled) { background: var(--accent-hover); }
 
-        .sidebar { width: 340px; background: #Fbfbfd; border-right: 1px solid rgba(0,0,0,0.06); padding: 20px; display: flex; flex-direction: column; z-index: 10; position: relative; }
-        .brand-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #333; }
-        .brand svg { width: 24px; height: 24px; color: var(--accent); }
-        .btn-clear { font-size: 12px; color: #909399; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: 0.2s; } .btn-clear:hover { color: #F56C6C; }
+        .sidebar { width: 348px; background: var(--sidebar-bg); border-right: 1px solid var(--border); padding: 16px; display: flex; flex-direction: column; z-index: 10; position: relative; min-height: 0; }
+        .brand-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text); letter-spacing: -0.01em; }
+        .brand svg { width: 22px; height: 22px; color: var(--accent); }
+        .btn-clear { font-size: 12px; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; user-select: none; transition: color var(--ib-dur-micro) var(--ib-ease-io), background-color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .btn-clear:hover { color: var(--danger); background: var(--danger-soft); }
+        .btn-clear:active { transform: scale(0.96); }
 
-        .upload-area { border: 1px dashed #ccc; border-radius: 10px; height: 90px; display: flex; align-items: center; justify-content: center; color: #666; cursor: pointer; transition: 0.2s; font-size: 13px; background: #F0F2F5; margin-bottom: 10px; }
-        .upload-area:hover, .upload-area.drag-over { border-color: var(--accent); color: var(--accent); background: #ECF5FF; }
-        .search-bar { display: flex; gap: 6px; margin-bottom: 10px; }
-        .search-bar input { flex: 1; border: 1px solid #E5E6EB; border-radius: 6px; padding: 6px 10px; font-size: 12px; outline: none; transition: 0.2s; }
+        .upload-area { border: 1px dashed rgba(0,122,255,0.35); border-radius: 12px; height: 78px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); cursor: pointer; font-size: 13px; font-weight: 500; background: var(--accent-soft); margin-bottom: 10px; flex-shrink: 0; user-select: none; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), border-color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-base) var(--ib-ease-spring); }
+        .upload-area > * { pointer-events: none; }
+        .upload-area:hover { border-color: var(--accent); background: rgba(0,122,255,0.12); }
+        .upload-area.drag-over { border-color: var(--accent); border-style: solid; background: rgba(0,122,255,0.16); transform: scale(1.015); }
+        .upload-area:active { transform: scale(0.985); }
+
+        .search-bar { display: flex; gap: 6px; margin-bottom: 8px; }
+        .search-bar input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; outline: none; background: var(--surface); color: var(--text); }
         .search-bar input:focus { border-color: var(--accent); }
-        .search-bar select { border: 1px solid #E5E6EB; border-radius: 6px; padding: 6px 6px; font-size: 12px; outline: none; background: #fff; cursor: pointer; }
-        .sort-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 11px; color: #999; }
-        .sort-bar select { border: none; background: #f5f5f5; border-radius: 4px; padding: 3px 6px; font-size: 11px; outline: none; cursor: pointer; }
+        .search-bar select { border: 1px solid var(--border); border-radius: 8px; padding: 6px; font-size: 12px; outline: none; background: var(--surface); color: var(--text); cursor: pointer; }
+        .sort-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; color: var(--text-muted); }
+        .sort-bar select { border: none; background: var(--surface-soft); color: var(--text-secondary); border-radius: 6px; padding: 3px 6px; font-size: 11px; outline: none; cursor: pointer; }
 
-        .list { flex: 1; overflow-y: auto; padding-right: 4px; margin-bottom: 32px; }
-        .card { background: #fff; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #EBEEF5; transition: 0.2s; cursor: grab; }
-        .card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-color: #C6E2FF; }
-        .card.dragging { opacity: 0.5; border: 2px dashed var(--accent); }
-        .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #aaa; margin-top: 4px; }
-        .card-route { color: #67C23A; font-weight: 500; }
+        .chip-pill { font-size: 11px; padding: 3px 9px; border-radius: 7px; cursor: pointer; background: var(--surface-soft); color: var(--text-secondary); user-select: none; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .chip-pill.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+        .chip-pill:active, .status-pill:active { transform: scale(0.95); }
+        .status-pill { font-size: 10px; padding: 2px 8px; border-radius: 12px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); user-select: none; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), color var(--ib-dur-micro) var(--ib-ease-io), border-color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .status-pill.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .status-pill.is-archived { background: var(--text-secondary); color: #fff; border-color: var(--text-secondary); }
+
+        .filter-row { display: flex; gap: 4px; margin-bottom: 8px; font-size: 11px; flex-wrap: wrap; }
+        .filter-row input { border: 1px solid var(--border); border-radius: 6px; padding: 4px 5px; font-size: 11px; outline: none; background: var(--surface); color: var(--text); min-width: 0; }
+        .filter-row input[type="date"] { flex: 1 1 92px; }
+        .filter-row input[type="number"] { flex: 0 1 54px; width: 54px; }
+        .filter-row input:focus { border-color: var(--accent); }
+
+        .list { flex: 1; overflow-y: auto; padding: 2px 4px 8px; margin: 0 -4px 36px; contain: layout style; scrollbar-width: thin; scrollbar-color: rgba(120,130,150,0.3) transparent; }
+        .list-cards { position: relative; }
+        .card { position: relative; background: var(--surface); padding: 10px 12px; border-radius: 11px; margin-bottom: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid var(--border); cursor: grab; will-change: transform; transition: transform var(--ib-dur-base) var(--ib-ease-out), opacity var(--ib-dur-fast) var(--ib-ease-out), border-color var(--ib-dur-micro) var(--ib-ease-io), background-color var(--ib-dur-micro) var(--ib-ease-io); }
+        .card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 8px 20px rgba(0,0,0,0.08); transition: opacity var(--ib-dur-fast) var(--ib-ease-out); }
+        .card:hover { transform: translateY(-1px); border-color: rgba(0,122,255,0.4); }
+        .card:hover::after { opacity: 1; }
+        .card:active { transform: scale(0.992); }
+        .card.dragging { opacity: 0.42; transform: scale(0.982); border-style: dashed; border-color: var(--accent); }
+        .card.drop-link-target { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.012); box-shadow: 0 0 0 2px var(--ib-ping-ring); }
+        .card.drop-link-target::before { content: "松手关联"; position: absolute; top: -9px; right: 10px; z-index: 3; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; pointer-events: none; animation: ib-badge-pop var(--ib-dur-fast) var(--ib-ease-spring) both; }
+        .card.drop-sort-target { border-color: var(--accent); box-shadow: 0 -2px 0 0 var(--accent); }
+        .card.is-just-added { animation: ib-card-arrive 1.1s var(--ib-ease-out); }
+        .card.is-pinged { animation: ib-ping-glow 1.35s var(--ib-ease-out); }
+
+        @keyframes ib-badge-pop { from { opacity: 0; transform: translateY(3px) scale(0.88); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes ib-card-arrive { 0% { box-shadow: 0 0 0 3px var(--ib-ping-ring); } 100% { box-shadow: 0 0 0 0 transparent; } }
+        @keyframes ib-ping-glow { 0%, 24% { box-shadow: 0 0 0 3px var(--ib-ping-ring), 0 0 0 8px var(--ib-ping-soft); } 100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+
+        .ib-card-move { transition: transform var(--ib-dur-panel) var(--ib-ease-out); }
+        .ib-card-enter-active { transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring); }
+        .ib-card-leave-active { position: absolute; pointer-events: none; z-index: 0; transition: opacity var(--ib-dur-micro) var(--ib-ease-in), transform var(--ib-dur-fast) var(--ib-ease-in); }
+        .ib-card-enter-from { opacity: 0; transform: translateY(8px) scale(0.975); }
+        .ib-card-leave-to { opacity: 0; transform: translateX(-10px) scale(0.96); }
+        .ib-card-lite-enter-active, .ib-card-lite-leave-active { transition: opacity 110ms var(--ib-ease-out); }
+        .ib-card-lite-enter-from, .ib-card-lite-leave-to { opacity: 0; }
+
+        .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); margin-top: 4px; gap: 6px; }
+        .card-route { color: #36a45b; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .name-input { border: none; background: transparent; font-size: 12px; width: 60%; overflow: hidden; text-overflow: ellipsis; outline: none; color: var(--text); }
         .name-input:focus { border-bottom: 1px dashed var(--accent); }
 
-        .tag-select { border: none; background: #eee; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: bold; color: #555; cursor: pointer; outline: none; }
-        .money-input { width: 60px; border: none; border-bottom: 1px dashed #ddd; text-align: right; font-weight: bold; font-size: 15px; color: var(--accent); outline: none; }
+        .tag-select { border: none; background: var(--surface-soft); border-radius: 5px; padding: 2px 6px; font-size: 11px; font-weight: 600; color: var(--text-secondary); cursor: pointer; outline: none; }
+        .money-input { width: 68px; border: none; border-bottom: 1px dashed var(--border); text-align: right; font-weight: 700; font-size: 15px; color: var(--accent); background: transparent; outline: none; font-variant-numeric: tabular-nums; }
+        .money-input:focus { border-bottom-color: var(--accent); }
 
-        .status-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: 32px; background: #f8f9fa; border-top: 1px solid #eee; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #999; font-weight: 500; }
+        .ib-collapse-wrap { display: grid; grid-template-rows: 1fr; overflow: hidden; }
+        .ib-collapse-inner { min-height: 0; padding-top: 6px; }
+        .ib-collapse-enter-active, .ib-collapse-leave-active { transition: grid-template-rows var(--ib-dur-base) var(--ib-ease-out), opacity var(--ib-dur-fast) var(--ib-ease-out); }
+        .ib-collapse-enter-from, .ib-collapse-leave-to { grid-template-rows: 0fr; opacity: 0; }
 
-        .main { flex: 1; display: flex; flex-direction: column; background: #F0F2F5; position: relative; }
-        .workspace { flex: 1; overflow: auto; padding: 60px 40px; display: flex; flex-direction: column; align-items: center; gap: 30px; }
+        .ib-bar-enter-active, .ib-bar-leave-active { transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring); }
+        .ib-bar-enter-from, .ib-bar-leave-to { opacity: 0; transform: translateY(10px); }
 
-        .paper { width: 210mm; background: #fff; padding: 20mm; box-shadow: 0 10px 30px rgba(0,0,0,0.08); flex-shrink: 0; }
-        .a4-page { width: 210mm; height: 297mm; display: flex; flex-direction: column; position: relative; margin-bottom: 30px; padding: 0; overflow: hidden; }
+        .ib-tab-pane { animation: ib-fade-rise var(--ib-dur-fast) var(--ib-ease-out) both; }
+        @keyframes ib-fade-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .batch-card { padding: 10px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); transition: border-color var(--ib-dur-micro) var(--ib-ease-io), background-color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .batch-card:hover { border-color: rgba(0,122,255,0.45); }
+        .batch-card:active { transform: scale(0.988); }
+        .batch-card.is-active { border-color: var(--accent); background: var(--accent-soft); }
+
+        .stat-box { flex: 1; background: var(--surface-soft); padding: 10px; border-radius: 10px; text-align: center; }
+        .stat-num { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .status-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: 36px; background: var(--surface-soft); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; color: var(--text-secondary); font-weight: 500; font-variant-numeric: tabular-nums; }
+        .status-bar strong { color: var(--accent); font-size: 14px; font-weight: 700; }
+
+        .main { flex: 1; display: flex; flex-direction: column; background: var(--main-bg); position: relative; min-width: 0; min-height: 0; }
+        .workspace { flex: 1; overflow: auto; padding: 36px 28px; display: flex; flex-direction: column; align-items: center; gap: 28px; min-height: 0; }
+
+        .view-stage-preview, .view-stage-report { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+        .view-stage-preview.is-entering-left { animation: ib-view-from-left var(--ib-dur-base) var(--ib-ease-out) both; }
+        .view-stage-report.is-entering-right { animation: ib-view-from-right var(--ib-dur-base) var(--ib-ease-out) both; }
+        @keyframes ib-view-from-left { from { opacity: 0; transform: translate3d(-14px, 0, 0) scale(0.994); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+        @keyframes ib-view-from-right { from { opacity: 0; transform: translate3d(14px, 0, 0) scale(0.994); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+
+        .paper { width: 210mm; background: #fff; color: #000; padding: 20mm; box-shadow: 0 10px 30px rgba(0,0,0,0.08); flex-shrink: 0; }
+        .a4-page { width: 210mm; height: 297mm; display: flex; flex-direction: column; position: relative; margin-bottom: 12px; padding: 0; overflow: hidden; animation: ib-paper-in var(--ib-dur-panel) var(--ib-ease-out) both; animation-delay: calc(min(var(--ib-stagger, 0), 4) * 32ms); transition: box-shadow var(--ib-dur-fast) var(--ib-ease-out); }
+        .paper.is-pinged::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; animation: ib-page-ping 1.35s var(--ib-ease-out); }
+        @keyframes ib-paper-in { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @keyframes ib-page-ping { 0%, 22% { box-shadow: inset 0 0 0 3px var(--accent); background: rgba(0, 122, 255, 0.06); } 100% { box-shadow: inset 0 0 0 0 transparent; background: transparent; } }
+        @media screen { .workspace .paper { zoom: var(--ib-paper-zoom, 1); } }
         .report-paper { min-height: 297mm; height: auto; }
 
         .half-page { height: 148.5mm; width: 100%; border-bottom: 1px dashed #ddd; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative; overflow: hidden; }
@@ -74,7 +190,11 @@
         .full-page { height: 297mm; width: 100%; display: flex; align-items: center; justify-content: center; padding: 10px; position: relative; overflow: hidden; }
         .full-page img { max-width: 95%; max-height: 95%; object-fit: contain; }
         .cut-text { position: absolute; bottom: -10px; right: 10px; background: #fff; color: #ccc; font-size: 10px; padding: 0 5px; }
-        .page-num { position: absolute; top: -25px; left: 0; color: #999; font-size: 12px; font-weight: bold; }
+        .page-num { position: absolute; top: 10px; right: 12px; color: #8c929e; background: rgba(255,255,255,0.88); padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600; z-index: 2; }
+
+        .desktop-empty { margin-top: 80px; text-align: center; color: var(--text-secondary); animation: ib-fade-rise var(--ib-dur-panel) var(--ib-ease-out) both; }
+        .desktop-empty h3 { margin: 0 0 8px; font-size: 18px; color: var(--text); font-weight: 600; }
+        .desktop-empty p { margin: 0; font-size: 13px; color: var(--text-muted); }
 
         table { width: 100%; border-collapse: collapse; margin-top: 20px; border: 2px solid #000; }
         th { text-align: center; color: #000; font-size: 14px; padding: 12px; border: 1px solid #000; background: #f8f8f8; font-weight: bold; }
@@ -83,58 +203,152 @@
         .sign-area { margin-top: 80px; display: flex; justify-content: space-between; padding: 0 10px; font-size: 14px; color: #000; }
         .sign-item { border-top: 1px solid #000; padding-top: 10px; width: 150px; text-align: center; }
 
-        #loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.7); color: white; padding: 12px 24px; border-radius: 6px; display: none; font-size: 12px; z-index: 99; }
+        #loading { position: fixed; bottom: 28px; left: 50%; transform: translate(-50%, 10px) scale(0.96); background: rgba(28,32,42,0.92); color: #fff; padding: 9px 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; z-index: 99; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring), visibility 0s linear var(--ib-dur-fast); }
+        #loading.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring), visibility 0s; }
+        #loading .loading-dot { width: 7px; height: 7px; border-radius: 50%; background: #6eb3ff; animation: ib-pulse-dot 1s var(--ib-ease-io) infinite; }
+        @keyframes ib-pulse-dot { 0%, 100% { opacity: 0.4; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+
         #err-bar { position: fixed; top: 0; left: 0; width: 100%; background: #ff4d4f; color: white; text-align: center; padding: 8px; z-index: 99999; display: none; font-size: 12px; }
-        #print-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.95); z-index: 99998; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-        #print-overlay .spinner { width: 36px; height: 36px; border: 3px solid #eee; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
-        #print-overlay span { color: #666; font-size: 13px; }
+        #print-overlay { position: fixed; inset: 0; background: var(--ib-backdrop); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 99998; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--ib-dur-fast) var(--ib-ease-out), visibility 0s linear var(--ib-dur-fast); }
+        #print-overlay.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--ib-dur-fast) var(--ib-ease-out), visibility 0s; }
+        #print-overlay .print-dialog-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 32px; border-radius: 16px; background: var(--ib-surface-elevated); border: 1px solid var(--border); box-shadow: 0 18px 44px rgba(0,0,0,0.18); transform: translateY(8px) scale(0.96); transition: transform var(--ib-dur-base) var(--ib-ease-spring); }
+        #print-overlay.is-visible .print-dialog-card { transform: translateY(0) scale(1); }
+        #print-overlay .spinner { width: 32px; height: 32px; border: 2.5px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        #print-overlay span { color: var(--text-secondary); font-size: 13px; }
         @keyframes spin { to { transform: rotate(360deg); } }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999; display: flex; align-items: center; justify-content: center; }
-        .modal-box { background: #fff; border-radius: 12px; padding: 24px; min-width: 300px; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
-        .modal-box h4 { margin: 0 0 12px; font-size: 15px; }
-        .modal-box p { margin: 0 0 20px; font-size: 13px; color: #666; word-break: break-all; }
+
+        .modal-overlay { position: fixed; inset: 0; background: var(--ib-backdrop); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-box { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 24px; min-width: 300px; max-width: 400px; width: 100%; box-shadow: 0 18px 48px rgba(0,0,0,0.22); }
+        .modal-box h4 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+        .modal-box p { margin: 0 0 20px; font-size: 13px; color: var(--text-secondary); word-break: break-all; line-height: 1.6; }
         .modal-box .modal-btns { display: flex; justify-content: flex-end; gap: 10px; }
-        .modal-box .modal-btns button { padding: 6px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; }
-        .toast-container { display: flex; flex-direction: column; gap: 6px; pointer-events: none; margin-bottom: 8px; }
-        .toast { padding: 8px 12px; border-radius: 6px; color: #fff; font-size: 12px; font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,0.12); animation: toast-in 0.3s ease, toast-out 0.3s ease 2.7s forwards; pointer-events: auto; display: flex; align-items: center; gap: 6px; }
-        .toast-warn { background: #f5a623; }
-        .toast-ok { background: #34c759; }
-        .toast-err { background: #ff3b30; }
-        @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes toast-out { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(10px); } }
+        .modal-box .modal-btns button { padding: 7px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .batch-move-item { padding: 9px 12px; cursor: pointer; border-radius: 8px; font-size: 13px; transition: background-color var(--ib-dur-micro) var(--ib-ease-io), transform var(--ib-dur-tap) var(--ib-ease-out); }
+        .batch-move-item:hover { background: var(--surface-soft); }
+        .batch-move-item:active { transform: scale(0.985); }
 
-        .settings-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.3); z-index:999; }
-        .settings-drawer { position:fixed; top:0; right:0; width:380px; height:100%; background:#fff; box-shadow:-4px 0 20px rgba(0,0,0,0.15); z-index:1000; padding:24px; overflow-y:auto; }
-        .settings-drawer h3 { margin:0 0 20px 0; font-size:16px; display:flex; justify-content:space-between; align-items:center; }
-        .settings-section { margin-bottom:20px; }
-        .settings-section label { font-size:12px; color:#666; display:block; margin-bottom:6px; font-weight:600; }
-        .settings-section input[type="text"] { width:100%; border:1px solid #E5E6EB; border-radius:6px; padding:8px 10px; font-size:13px; outline:none; box-sizing:border-box; }
-        .settings-section input[type="text"]:focus { border-color:#007AFF; }
-        .cat-chip { font-size:12px; background:#f0f0f0; padding:4px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; margin:0 4px 4px 0; }
-        .cat-chip .del { cursor:pointer; color:#ccc; font-style:normal; font-size:14px; } .cat-chip .del:hover { color:#ff3b30; }
+        .ib-modal-enter-active { transition: opacity var(--ib-dur-fast) var(--ib-ease-out); }
+        .ib-modal-leave-active { transition: opacity var(--ib-dur-micro) var(--ib-ease-in); }
+        .ib-modal-enter-from, .ib-modal-leave-to { opacity: 0; }
+        .ib-modal-enter-active .modal-box { transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring); }
+        .ib-modal-leave-active .modal-box { transition: opacity var(--ib-dur-micro) var(--ib-ease-in), transform var(--ib-dur-micro) var(--ib-ease-in); }
+        .ib-modal-enter-from .modal-box { opacity: 0; transform: translateY(10px) scale(0.955); }
+        .ib-modal-leave-to .modal-box { opacity: 0; transform: translateY(6px) scale(0.97); }
 
-        /* 详情抽屉 */
-        .detail-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.2); z-index:998; }
-        .detail-drawer { position:fixed; top:0; right:0; width:400px; height:100%; background:#fff; box-shadow:-4px 0 20px rgba(0,0,0,0.12); z-index:1001; display:flex; flex-direction:column; }
-        .detail-drawer .detail-header { padding:16px 20px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
-        .detail-drawer .detail-header h4 { margin:0; font-size:15px; }
-        .detail-drawer .detail-body { flex:1; overflow-y:auto; padding:16px 20px; }
-        .detail-drawer .detail-footer { padding:12px 20px; border-top:1px solid #eee; display:flex; gap:8px; flex-shrink:0; }
-        .df { margin-bottom:14px; }
-        .df label { display:block; font-size:11px; color:#999; margin-bottom:4px; font-weight:600; }
-        .df input, .df select, .df textarea { width:100%; border:1px solid #E5E6EB; border-radius:6px; padding:7px 10px; font-size:13px; outline:none; box-sizing:border-box; }
-        .df input:focus, .df select:focus, .df textarea:focus { border-color:#007AFF; }
-        .df textarea { resize:vertical; min-height:50px; }
-        .df .ro { background:#f8f9fa; color:#999; }
-        .evidence-list { font-size:11px; color:#666; padding-left:16px; margin:4px 0; }
-        .evidence-list li { margin-bottom:2px; }
-        .risk-tag { font-size:10px; color:#e6a23c; background:#fdf6ec; padding:2px 8px; border-radius:4px; margin:2px 4px 2px 0; display:inline-block; }
+        .toast-container { display: flex; flex-direction: column; gap: 6px; pointer-events: none; margin-bottom: 10px; z-index: 30; }
+        .toast { padding: 9px 12px; border-radius: 9px; color: #fff; font-size: 12px; font-weight: 500; box-shadow: 0 6px 18px rgba(0,0,0,0.16); pointer-events: auto; display: flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(10px) scale(0.96); transition: opacity var(--ib-dur-fast) var(--ib-ease-out), transform var(--ib-dur-base) var(--ib-ease-spring); }
+        .toast.is-shown { opacity: 1; transform: translateY(0) scale(1); }
+        .toast.is-leaving { opacity: 0; transform: translateY(-6px) scale(0.96); transition: opacity var(--ib-dur-micro) var(--ib-ease-in), transform var(--ib-dur-fast) var(--ib-ease-in); }
+        .toast svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .toast-warn { background: #e6951a; }
+        .toast-ok { background: #28a745; }
+        .toast-err { background: #e04338; }
+
+        .settings-overlay, .detail-overlay { position: fixed; inset: 0; background: var(--ib-backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 999; display: flex; justify-content: flex-end; }
+        .settings-drawer, .detail-drawer { position: fixed; top: 0; right: 0; width: 400px; max-width: 100vw; height: 100%; background: var(--surface); color: var(--text); box-shadow: -8px 0 32px rgba(0,0,0,0.18); z-index: 1001; display: flex; flex-direction: column; border-left: 1px solid var(--border); }
+        .settings-drawer { width: 380px; padding: 24px; overflow-y: auto; }
+        .settings-drawer h3 { margin: 0 0 20px 0; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .settings-section { margin-bottom: 20px; }
+        .settings-section label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 600; }
+        .settings-section input[type="text"] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; background: var(--surface); color: var(--text); }
+        .settings-section input[type="text"]:focus { border-color: var(--accent); }
+        .cat-chip { font-size: 12px; background: var(--surface-soft); color: var(--text); padding: 4px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 4px 0; }
+        .cat-chip .del { cursor: pointer; color: var(--text-muted); font-style: normal; font-size: 14px; } .cat-chip .del:hover { color: var(--danger); }
+
+        .icon-close { width: 28px; height: 28px; border: none; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+        .icon-close:hover { background: var(--surface-soft); color: var(--text); }
+        .icon-close:active { transform: scale(0.92); }
+
+        .ib-drawer-enter-active { transition: opacity var(--ib-dur-fast) var(--ib-ease-out); }
+        .ib-drawer-leave-active { transition: opacity var(--ib-dur-fast) var(--ib-ease-in); }
+        .ib-drawer-enter-from, .ib-drawer-leave-to { opacity: 0; }
+        .ib-drawer-enter-active .settings-drawer, .ib-drawer-enter-active .detail-drawer { transition: transform var(--ib-dur-panel) var(--ib-ease-out); }
+        .ib-drawer-leave-active .settings-drawer, .ib-drawer-leave-active .detail-drawer { transition: transform var(--ib-dur-fast) var(--ib-ease-in); }
+        .ib-drawer-enter-from .settings-drawer, .ib-drawer-enter-from .detail-drawer, .ib-drawer-leave-to .settings-drawer, .ib-drawer-leave-to .detail-drawer { transform: translate3d(100%, 0, 0); }
+
+        .ib-detail-swap-enter-active, .ib-detail-swap-leave-active { transition: opacity 140ms var(--ib-ease-out), transform 160ms var(--ib-ease-out); }
+        .ib-detail-swap-enter-from { opacity: 0; transform: translateX(8px); }
+        .ib-detail-swap-leave-to { opacity: 0; transform: translateX(-8px); }
+
+        .detail-drawer .detail-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .detail-drawer .detail-header h4 { margin: 0; font-size: 15px; }
+        .detail-drawer .detail-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+        .detail-drawer .detail-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; }
+        .df { margin-bottom: 14px; }
+        .df label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+        .df input, .df select, .df textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; background: var(--surface); color: var(--text); }
+        .df input:focus, .df select:focus, .df textarea:focus { border-color: var(--accent); }
+        .df textarea { resize: vertical; min-height: 50px; }
+        .df .ro { background: var(--surface-soft); color: var(--text-muted); }
+        .confidence-track { flex: 1; height: 6px; background: var(--surface-soft); border-radius: 3px; overflow: hidden; }
+        .confidence-fill { height: 100%; border-radius: 3px; transition: width var(--ib-dur-panel) var(--ib-ease-out), background-color var(--ib-dur-fast) var(--ib-ease-io); }
+        .evidence-list { font-size: 11px; color: var(--text-secondary); padding-left: 16px; margin: 4px 0; }
+        .evidence-list li { margin-bottom: 2px; }
+        .risk-tag { font-size: 10px; color: #e6a23c; background: rgba(230,162,60,0.14); padding: 2px 8px; border-radius: 4px; margin: 2px 4px 2px 0; display: inline-block; }
+
+        input[type="checkbox"] { accent-color: var(--accent); transition: transform var(--ib-dur-fast) var(--ib-ease-spring); }
+        input[type="checkbox"]:checked { animation: ib-check-pop 200ms var(--ib-ease-spring); }
+        @keyframes ib-check-pop { 0% { transform: scale(0.86); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
+
+        @media (max-width: 1100px) {
+            body { padding: 0; }
+            #app { width: 100vw; height: 100dvh; border-radius: 0; border: none; }
+            .sidebar { width: 310px; }
+        }
+
+        @media (max-width: 760px) {
+            body { height: auto; min-height: 100dvh; overflow: auto; display: block; }
+            #app { width: 100%; height: auto; min-height: 100dvh; flex-direction: column; border-radius: 0; }
+            .sidebar { width: 100%; height: auto; max-height: 66dvh; min-height: 490px; border-right: none; border-bottom: 1px solid var(--border); }
+            .top-bar { height: auto; padding: 10px 12px; flex-wrap: wrap; }
+            .top-bar-spacer { display: none; }
+            .workspace { padding: 18px 12px; min-height: 55dvh; }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0F131B;
+                --surface: #161B24;
+                --surface-soft: #202736;
+                --sidebar-bg: #131821;
+                --main-bg: #0E1219;
+                --accent: #4F8BFF;
+                --accent-hover: #6A9EFF;
+                --accent-soft: rgba(79, 139, 255, 0.16);
+                --text: #EEF2FA;
+                --text-secondary: #A2AEC4;
+                --text-muted: #78849D;
+                --border: rgba(255, 255, 255, 0.09);
+                --danger: #F0716A;
+                --danger-soft: rgba(240, 113, 106, 0.15);
+                --seg-bg: #1E2533;
+                --seg-thumb: #283144;
+                --ib-backdrop: rgba(5, 8, 14, 0.58);
+                --ib-surface-elevated: rgba(28, 34, 46, 0.94);
+                --ib-ping-ring: rgba(79, 139, 255, 0.52);
+                --ib-ping-soft: rgba(79, 139, 255, 0.18);
+            }
+            body { background: radial-gradient(ellipse at top left, rgba(79,139,255,0.12), transparent 55%), var(--bg); }
+            .btn-dl, .card.drop-link-target::before, .status-pill.is-active { background: #2B5BE0; border-color: #2B5BE0; color: #fff; }
+            .btn-dl:hover:not(:disabled) { background: #234EC9; }
+            .paper { box-shadow: 0 16px 40px rgba(0,0,0,0.48); }
+            .page-num { background: rgba(22,27,36,0.85); color: #C2CCE0; }
+            select option { background: #1C222E; color: #EEF2FA; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
+            .a4-page, .desktop-empty, .ib-tab-pane, .view-stage-preview.is-entering-left, .view-stage-report.is-entering-right { animation: none !important; }
+            .btn:active:not(:disabled), .seg-item:active, .sidebar-seg-item:active, .card:hover, .card:active, .card.drop-link-target, .upload-area:active, .upload-area.drag-over { transform: none !important; }
+        }
 
         @media print {
             @page { margin: 0; size: A4; }
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .view-stage-report, .view-stage-preview, .a4-page { animation: none !important; transform: none !important; opacity: 1 !important; }
             .sidebar, .top-bar, #err-bar, #loading, #print-overlay, .page-num, .modal-overlay { display: none !important; }
             body, #app, .main, .workspace { background: white !important; width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; display: block !important; box-shadow: none !important; border: none !important; }
-            .paper { box-shadow: none !important; margin: 0 auto !important; width: 210mm !important; max-width: 210mm; padding: 0 !important; page-break-after: always; }
+            .paper { box-shadow: none !important; margin: 0 auto !important; width: 210mm !important; max-width: 210mm; padding: 0 !important; page-break-after: always; zoom: 1 !important; }
             .paper:last-child, .a4-page:last-child { page-break-after: auto !important; }
 
             /* 🔥 修复2：打印时强制给报销单增加 20mm 的边距，不再顶格 */
@@ -156,8 +370,8 @@
 </svg>
 
 <div id="err-bar"></div>
-<div id="loading">生成中...</div>
-<div id="print-overlay"><div class="spinner"></div><span>正在准备打印...</span></div>
+<div id="loading" role="status" aria-live="polite"><span class="loading-dot" aria-hidden="true"></span><span>正在更新预览…</span></div>
+<div id="print-overlay" role="status" aria-live="polite"><div class="print-dialog-card"><div class="spinner"></div><span>正在准备打印...</span></div></div>
 
 <div id="app" v-cloak>
     <div class="sidebar">
@@ -165,17 +379,18 @@
             <div class="brand"><svg><use xlink:href="#icon-box"></use></svg> InvoiceBox V6.6.0</div>
             <div class="btn-clear" @click="clearAll"><svg width="14" height="14"><use xlink:href="#icon-del"></use></svg> 清空</div>
         </div>
-        <div style="display:flex; gap:0; margin-bottom:10px; background:#f1f1f1; border-radius:8px; padding:3px;">
+        <div class="sidebar-seg" style="margin-bottom:10px;">
+            <span class="seg-thumb" aria-hidden="true"></span>
             <div v-for="t in [{v:'invoices',l:'发票'},{v:'batches',l:'批次'},{v:'stats',l:'统计'}]" :key="t.v"
                  @click="sidebarTab=t.v; if(t.v==='stats') loadStats()"
-                 style="flex:1; text-align:center; padding:5px 0; font-size:12px; border-radius:6px; cursor:pointer; font-weight:500;"
-                 :style="sidebarTab===t.v ? {background:'#fff',color:'#000',boxShadow:'0 1px 4px rgba(0,0,0,0.12)',fontWeight:'bold'} : {color:'#888'}">
+                 class="sidebar-seg-item"
+                 :class="{active: sidebarTab===t.v}">
                 {{t.l}}
             </div>
         </div>
-        <template v-if="sidebarTab==='invoices'">
-        <div class="upload-area" @click="$refs.file.click()" @dragover.prevent="dragOver=true" @dragleave="dragOver=false" @drop.prevent="handleDrop($event)" :class="{'drag-over': dragOver}">
-            <span v-if="!uploading">+ 拖入或点击上传 PDF / OFD / 图片</span><span v-else style="color:var(--accent)">正在分析...</span>
+        <div v-if="sidebarTab==='invoices'" class="ib-tab-pane" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <div class="upload-area" @click="$refs.file.click()" @dragenter.prevent="dragOver=true" @dragover.prevent="dragOver=true" @dragleave="dragOver=false" @drop.prevent="handleDrop($event)" :class="{'drag-over': dragOver}">
+            <span v-if="!uploading">+ 拖入或点击上传 PDF / OFD / 图片</span><span v-else style="color:var(--accent)">正在识别…</span>
         </div>
         <input type="file" ref="file" multiple accept=".pdf,.ofd,.jpg,.jpeg,.png" style="display:none" @change="handleUpload">
         <div style="display:flex; gap:4px; margin-bottom:8px;">
@@ -185,17 +400,14 @@
         </div>
         <div style="margin-bottom:8px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span style="font-size:11px; color:#999; font-weight:600;">报销批次</span>
-                <span @click="createBatch" style="font-size:11px; color:#007AFF; cursor:pointer;">+ 新建</span>
+                <span style="font-size:11px; color:var(--text-muted); font-weight:600;">报销批次</span>
+                <span @click="createBatch" style="font-size:11px; color:var(--accent); cursor:pointer; font-weight:500;">+ 新建</span>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:4px;">
-                <span @click="currentBatchId=''" style="font-size:11px; padding:3px 8px; border-radius:6px; cursor:pointer; transition:0.15s;"
-                      :style="currentBatchId==='' ? {background:'#E8F0FE',color:'#007AFF',fontWeight:600} : {background:'#f5f5f5',color:'#666'}">
+                <span @click="currentBatchId=''" class="chip-pill" :class="{'is-active': currentBatchId===''}">
                     全部 ({{list.length}})
                 </span>
-                <span v-for="b in batches" :key="b.id" @click="currentBatchId=b.id"
-                      style="font-size:11px; padding:3px 8px; border-radius:6px; cursor:pointer; transition:0.15s;"
-                      :style="currentBatchId===b.id ? {background:'#E8F0FE',color:'#007AFF',fontWeight:600} : {background:'#f5f5f5',color:'#666'}">
+                <span v-for="b in batches" :key="b.id" @click="currentBatchId=b.id" class="chip-pill" :class="{'is-active': currentBatchId===b.id}">
                     {{b.name}} ({{batchCount(b.id)}})
                 </span>
             </div>
@@ -208,16 +420,12 @@
             </select>
         </div>
         <div style="display:flex; gap:4px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
-            <span style="font-size:10px; color:#999; margin-right:2px;">状态：</span>
+            <span style="font-size:10px; color:var(--text-muted); margin-right:2px;">状态：</span>
             <span v-for="s in [{v:'',l:'全部'},{v:'pending',l:'待确认'},{v:'confirmed',l:'已确认'},{v:'exported',l:'已导出'},{v:'suspected',l:'疑似重复'}]" :key="s.v"
-                  @click="filterStatus=s.v"
-                  style="font-size:10px; padding:2px 8px; border-radius:12px; cursor:pointer; border:1px solid #E5E6EB; transition:0.15s;"
-                  :style="filterStatus===s.v ? {background:'#007AFF',color:'#fff',borderColor:'#007AFF'} : {background:'#fff',color:'#666'}">
+                  @click="filterStatus=s.v" class="status-pill" :class="{'is-active': filterStatus===s.v}">
                 {{s.l}}
             </span>
-            <span @click="showArchived=!showArchived"
-                  style="font-size:10px; padding:2px 8px; border-radius:12px; cursor:pointer; border:1px solid #E5E6EB; transition:0.15s;"
-                  :style="showArchived ? {background:'#909399',color:'#fff',borderColor:'#909399'} : {background:'#fff',color:'#999'}">
+            <span @click="showArchived=!showArchived" class="status-pill" :class="{'is-archived': showArchived}">
                 已归档
             </span>
         </div>
@@ -232,125 +440,135 @@
                 <option value="name">文件名</option>
             </select>
         </div>
-        <div style="display:flex; gap:4px; margin-bottom:6px; font-size:11px;">
-            <input v-model="filterDateFrom" type="date" style="flex:1; border:1px solid #E5E6EB; border-radius:6px; padding:4px 6px; font-size:11px; outline:none;" title="开始日期">
-            <span style="line-height:28px; color:#999;">-</span>
-            <input v-model="filterDateTo" type="date" style="flex:1; border:1px solid #E5E6EB; border-radius:6px; padding:4px 6px; font-size:11px; outline:none;" title="结束日期">
-            <input v-model="filterAmountMin" type="number" placeholder="金额≥" style="width:60px; border:1px solid #E5E6EB; border-radius:4px; padding:3px 4px; font-size:11px; outline:none;" step="0.01">
-            <input v-model="filterAmountMax" type="number" placeholder="金额≤" style="width:60px; border:1px solid #E5E6EB; border-radius:4px; padding:3px 4px; font-size:11px; outline:none;" step="0.01">
+        <div class="filter-row">
+            <input v-model="filterDateFrom" type="date" title="开始日期">
+            <span style="line-height:26px; color:var(--text-muted);">-</span>
+            <input v-model="filterDateTo" type="date" title="结束日期">
+            <input v-model="filterAmountMin" type="number" placeholder="金额≥" step="0.01">
+            <input v-model="filterAmountMax" type="number" placeholder="金额≤" step="0.01">
         </div>
-        <div class="list" @dragover.prevent>
-            <div v-if="filteredList.length===0" style="text-align:center; color:#ccc; font-size:12px; margin-top:40px;">{{ list.length===0 ? '暂无发票' : '无匹配结果' }}</div>
+        <div class="list" @dragover.prevent="dragOverList($event)" @dragleave="dragLeaveList($event)">
+            <div v-if="filteredList.length===0" style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:40px;">{{ list.length===0 ? '暂无发票' : '无匹配结果' }}</div>
+            <TransitionGroup :name="cardTransitionName" tag="div" class="list-cards" @before-leave="onCardBeforeLeave">
             <div v-for="(item, idx) in filteredList" :key="item.id"
-                 class="card" draggable="true"
+                 class="card" draggable="true" :id="'invoice-'+item.id"
                  @click="scrollToPage(item.id); selectedInvoiceId=item.id; detailOpen=true"
-                 @dragstart="dragStart(item.id)" @dragenter.prevent="dragEnter(item.id)" @dragover.prevent @drop.stop.prevent="dropOnCard(item.id)" @dragend="dragEnd"
-                 :class="{dragging: dragIdx===item.id}">
+                 @dragstart="dragStart(item.id)" @dragenter.prevent="dragEnter(item.id)" @dragleave="dragLeaveCard(item.id,$event)" @dragover.prevent @drop.stop.prevent="dropOnCard(item.id)" @dragend="dragEnd"
+                 :class="{dragging: dragIdx===item.id, 'drop-link-target': dropIntent(item)==='link', 'drop-sort-target': dropIntent(item)==='sort', 'is-pinged': pingedId===item.id, 'is-just-added': recentAddedIds.includes(item.id)}">
                 <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                    <div style="display:flex; align-items:center; gap:4px;">
+                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                         <input type="checkbox" :checked="selectedIds.includes(item.id)" @click.stop="toggleSelect(item.id)" style="cursor:pointer;">
                         <select v-model="item.category" class="tag-select" @change="onCategoryChange(item)" @click.stop>
                             <option v-for="opt in settings.categories" :key="opt" :value="opt">{{opt}}</option>
                         </select>
-                        <span v-if="item.needs_manual_review" style="font-size:10px; color:#e6a23c; background:#fdf6ec; padding:0 4px; border-radius:3px; white-space:nowrap;">需确认</span>
-                        <span v-else-if="item.confidence >= 0.9" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#67c23a;" title="高置信度"></span>
+                        <span v-if="item.needs_manual_review" style="font-size:10px; color:#e6a23c; background:rgba(230,162,60,0.14); padding:0 4px; border-radius:3px; white-space:nowrap;">需确认</span>
+                        <span v-else-if="item.confidence >= 0.9" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#34c759;" title="高置信度"></span>
                         <span v-else-if="item.confidence >= 0.7" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#e6a23c;" title="中置信度"></span>
-                        <span v-else-if="item.confidence > 0" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#f56c6c;" title="低置信度"></span>
-                        <span v-if="item.status==='exported'" style="font-size:9px; color:#909399; background:#f4f4f5; padding:0 4px; border-radius:3px;">已导出</span>
-                        <span v-if="item.duplicate_status==='suspected'" style="font-size:9px; color:#9b59b6; background:#f5f0ff; padding:0 4px; border-radius:3px;">疑似重复</span>
+                        <span v-else-if="item.confidence > 0" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#ff3b30;" title="低置信度"></span>
+                        <span v-if="item.status==='exported'" style="font-size:9px; color:var(--text-muted); background:var(--surface-soft); padding:0 4px; border-radius:3px;">已导出</span>
+                        <span v-if="item.duplicate_status==='suspected'" style="font-size:9px; color:#a871df; background:rgba(168,113,223,0.14); padding:0 4px; border-radius:3px;">疑似重复</span>
                     </div>
-                    <i style="cursor:pointer; color:#ccc; font-style:normal; font-size:16px; line-height:1;" @click.stop="del(item)" title="删除">×</i>
+                    <button type="button" class="icon-close" style="width:20px;height:20px;font-size:14px;" @click.stop="del(item)" title="删除">×</button>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <input class="name-input" :value="item.display_name" @blur="item.display_name=$event.target.value; update(item)" @click.stop :title="item.display_name" placeholder="(未命名)">
-                    <div><span style="font-size:12px; color:#999;">¥</span> <input v-model="item.amount" @blur="update(item)" class="money-input" @click.stop></div>
+                    <div><span style="font-size:12px; color:var(--text-muted);">¥</span> <input v-model="item.amount" @blur="update(item)" class="money-input" @click.stop></div>
                 </div>
                 <div class="card-meta">
                     <span v-if="item.category==='行程单'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px" :title="item.association_reason">{{ item.parent_id ? '已关联 · ' + ((list.find(r=>r.id===item.parent_id)||{}).display_name||'') : '待关联' }} · 不计金额</span>
-                    <button v-if="item.category==='行程单'" @click.stop="associationOpen=associationOpen===item.id?'':item.id" style="border:0;background:none;color:#007aff;cursor:pointer">关联</button>
-                    <div v-if="associationOpen===item.id" @click.stop>
-                        <select :value="item.parent_id||''" @change="setAssociation(item,$event.target.value)">
+                    <button v-if="item.category==='行程单'" @click.stop="associationOpen=associationOpen===item.id?'':item.id" style="border:0;background:none;color:var(--accent);cursor:pointer;font-size:11px;padding:0 2px;">关联</button>
+                    <span class="card-route" v-if="item.route && ['机票','火车票','公共交通'].includes(item.category)">{{ item.route }}</span>
+                </div>
+                <Transition name="ib-collapse">
+                <div v-if="item.category==='行程单' && associationOpen===item.id" class="ib-collapse-wrap" @click.stop @dragstart.stop>
+                    <div class="ib-collapse-inner" style="border-top:1px solid var(--border);margin-top:6px;display:flex;flex-direction:column;gap:6px;">
+                        <select :value="item.parent_id||''" @change="setAssociation(item,$event.target.value)" style="width:100%;padding:5px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:11px;">
                             <option value="">不关联</option>
                             <option v-for="expense in list.filter(r=>r.category!=='行程单' && (r.batch_id||'')===(item.batch_id||''))" :value="expense.id">{{expense.display_name}} · ¥{{expense.amount}}</option>
                         </select>
-                        <button @click="setAssociation(item,'',true)">重新匹配</button>
-                        <small>{{item.association_warning}}</small>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                            <small style="color:var(--warn);font-size:10px;">{{item.association_warning}}</small>
+                            <button class="btn btn-print" style="height:24px;padding:0 8px;font-size:11px;" @click="setAssociation(item,'',true)">重新匹配</button>
+                        </div>
                     </div>
-
-                    <span class="card-route" v-if="item.route && ['机票','火车票','公共交通'].includes(item.category)">{{ item.route }}</span>
                 </div>
+                </Transition>
             </div>
+            </TransitionGroup>
         </div>
-        </template>
+        </div>
         <!-- Tab: 批次 -->
-        <template v-if="sidebarTab==='batches'">
+        <div v-if="sidebarTab==='batches'" class="ib-tab-pane" style="flex:1; overflow-y:auto; margin-bottom:36px;">
             <div style="margin-bottom:12px;">
                 <button class="btn btn-ghost" style="width:100%; height:32px; font-size:12px;" @click="createBatch">+ 新建批次</button>
             </div>
-            <div v-if="batches.length===0" style="text-align:center; color:#ccc; font-size:12px; margin-top:40px;">暂无批次<br><span style="font-size:11px;">创建批次以分组管理发票，方便按组导出报销材料</span></div>
-            <div v-for="b in batches" :key="b.id" style="padding:10px; margin-bottom:8px; border:1px solid #E5E6EB; border-radius:8px; cursor:pointer;" :style="currentBatchId===b.id ? {borderColor:'#007AFF',background:'#f8faff'} : {}" @click="currentBatchId=b.id; sidebarTab='invoices'">
+            <div v-if="batches.length===0" style="text-align:center; color:var(--text-muted); font-size:12px; margin-top:40px;">暂无批次<br><span style="font-size:11px;">创建批次以分组管理发票，方便按组导出报销材料</span></div>
+            <div v-for="b in batches" :key="b.id" class="batch-card" :class="{'is-active': currentBatchId===b.id}" @click="currentBatchId=b.id; sidebarTab='invoices'">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                     <span style="font-size:13px; font-weight:600;">{{b.name}}</span>
-                    <span style="font-size:11px; color:#999;">{{batchCount(b.id)}}张</span>
+                    <span style="font-size:11px; color:var(--text-muted);">{{batchCount(b.id)}}张</span>
                 </div>
-                <div v-if="b.department || b.project" style="font-size:11px; color:#999; margin-top:4px;">
+                <div v-if="b.department || b.project" style="font-size:11px; color:var(--text-muted); margin-top:4px;">
                     <span v-if="b.department">部门：{{b.department}}</span>
                     <span v-if="b.project" style="margin-left:8px;">项目：{{b.project}}</span>
                 </div>
             </div>
-        </template>
+        </div>
         <!-- Tab: 统计 -->
-        <template v-if="sidebarTab==='stats'">
-            <div v-if="statsData" style="font-size:12px; overflow-y:auto; flex:1;">
+        <div v-if="sidebarTab==='stats'" class="ib-tab-pane" style="flex:1; overflow-y:auto; margin-bottom:36px;">
+            <div v-if="statsData" style="font-size:12px;">
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
-                    <div style="flex:1; background:#f8f9fa; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:18px; font-weight:bold; color:#007AFF;">{{ statsData.total_count }}</div>
-                        <div style="font-size:10px; color:#999;">发票总数</div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:var(--accent);">{{ statsData.total_count }}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">发票总数</div>
                     </div>
-                    <div style="flex:1; background:#f8f9fa; padding:10px; border-radius:8px; text-align:center;">
-                        <div style="font-size:18px; font-weight:bold; color:#67c23a;">¥{{ statsData.total_amount?.toFixed(2) }}</div>
-                        <div style="font-size:10px; color:#999;">总金额</div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:#34c759;">¥{{ statsData.total_amount?.toFixed(2) }}</div>
+                        <div style="font-size:10px; color:var(--text-muted);">总金额</div>
                     </div>
                 </div>
                 <div style="font-weight:600; margin-bottom:6px;">分类统计</div>
-                <div v-for="(info, cat) in statsData.categories" :key="cat" style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #f0f0f0;">
+                <div v-for="(info, cat) in statsData.categories" :key="cat" style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border);">
                     <span>{{ cat }}</span>
-                    <span style="color:#999;">{{ info.count }}张 ¥{{ info.total.toFixed(2) }}</span>
+                    <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">{{ info.count }}张 ¥{{ info.total.toFixed(2) }}</span>
                 </div>
                 <div v-if="statsData.top_sellers?.length" style="margin-top:16px;">
                     <div style="font-weight:600; margin-bottom:6px;">销售方排名</div>
-                    <div v-for="(s, idx) in statsData.top_sellers.slice(0,10)" :key="idx" style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #f0f0f0;">
+                    <div v-for="(s, idx) in statsData.top_sellers.slice(0,10)" :key="idx" style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border);">
                         <span style="max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</span>
-                        <span style="color:#999;">{{ s.count }}张 ¥{{ s.total.toFixed(2) }}</span>
+                        <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">{{ s.count }}张 ¥{{ s.total.toFixed(2) }}</span>
                     </div>
                 </div>
                 <div v-if="statsData.months && Object.keys(statsData.months).length" style="margin-top:16px;">
                     <div style="font-weight:600; margin-bottom:6px;">月度统计</div>
-                    <div v-for="(info, month) in statsData.months" :key="month" style="display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #f0f0f0;">
+                    <div v-for="(info, month) in statsData.months" :key="month" style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border);">
                         <span>{{ month }}</span>
-                        <span style="color:#999;">{{ info.count }}张 ¥{{ info.total.toFixed(2) }}</span>
+                        <span style="color:var(--text-secondary); font-variant-numeric:tabular-nums;">{{ info.count }}张 ¥{{ info.total.toFixed(2) }}</span>
                     </div>
                 </div>
             </div>
-            <div v-else style="text-align:center; color:#999; padding:40px;">加载中...</div>
-        </template>
-        <div v-if="selectedIds.length > 0" style="padding:6px 12px; background:#E8F0FE; border-top:1px solid #C6D8F8; display:flex; align-items:center; gap:6px; font-size:11px; flex-shrink:0;">
-            <span style="color:#007AFF; font-weight:600;">已选 {{ selectedIds.length }} 张</span>
+            <div v-else style="text-align:center; color:var(--text-muted); padding:40px;">加载中…</div>
+        </div>
+        <Transition name="ib-bar">
+        <div v-if="selectedIds.length > 0" style="padding:7px 12px; background:var(--accent-soft); border-top:1px solid rgba(0,122,255,0.22); display:flex; align-items:center; gap:6px; font-size:11px; flex-shrink:0; margin-bottom:36px;">
+            <span style="color:var(--accent); font-weight:600;">已选 {{ selectedIds.length }} 张</span>
             <button class="btn btn-print" style="height:24px; padding:0 8px; font-size:11px;" @click="batchConfirm">确认</button>
             <button class="btn btn-print" style="height:24px; padding:0 8px; font-size:11px;" @click="showBatchMove=true">移入批次</button>
-            <button class="btn" style="height:24px; padding:0 8px; font-size:11px; background:#fef0f0; color:#f56c6c; border:1px solid #fbc4c4;" @click="batchDelete">删除</button>
-            <span @click="selectedIds=[]" style="margin-left:auto; cursor:pointer; color:#999;">取消</span>
+            <button class="btn" style="height:24px; padding:0 8px; font-size:11px; background:var(--danger-soft); color:var(--danger); border:1px solid rgba(224,79,71,0.3);" @click="batchDelete">删除</button>
+            <span @click="selectedIds=[]" style="margin-left:auto; cursor:pointer; color:var(--text-muted);">取消</span>
         </div>
+        </Transition>
         <div class="toast-container" id="toastBox"></div>
-        <div class="status-bar">共 {{ list.length }} 项发票{{ filteredList.length !== list.length ? ' (筛选 ' + filteredList.length + ')' : '' }}</div>
+        <div class="status-bar"><span>共 <span v-roll="{ value: list.length, decimals: 0 }">0</span> 项{{ filteredList.length !== list.length ? ' (筛选 ' + filteredList.length + ')' : '' }}</span><strong v-roll="{ value: total, decimals: 2, prefix: '¥ ' }">¥ 0.00</strong></div>
     </div>
 
     <div class="main">
         <div class="top-bar">
-            <div style="width:100px"></div>
-            <div class="seg-ctrl">
-                <div class="seg-item" :class="{active: view==='preview'}" @click="changeView('preview')">预览</div>
-                <div class="seg-item" :class="{active: view==='report'}" @click="changeView('report')">报销单</div>
+            <div class="top-bar-spacer" style="width:100px"></div>
+            <div class="seg-ctrl" role="tablist" aria-label="视图切换">
+                <span class="seg-thumb" aria-hidden="true"></span>
+                <div class="seg-item" role="tab" :aria-selected="view==='preview'" :class="{active: view==='preview'}" @click="changeView('preview')">预览</div>
+                <div class="seg-item" role="tab" :aria-selected="view==='report'" :class="{active: view==='report'}" @click="changeView('report')">报销单</div>
             </div>
             <div class="actions">
                 <button class="btn btn-print" @click="settingsOpen=!settingsOpen">设置</button>
@@ -362,15 +580,19 @@
         </div>
 
         <div class="workspace">
-            <template v-if="view==='preview'">
-                <div v-for="(page, idx) in pages" :key="idx" :id="'page-'+idx" class="paper a4-page">
+            <div v-if="view==='preview'" class="view-stage-preview" :class="{'is-entering-left': viewDirection==='backward'}">
+                <div v-for="(page, idx) in pages" :key="idx" :id="'page-'+idx" class="paper a4-page" :class="{'is-pinged': pingedPage===idx}" :style="{'--ib-stagger': idx}">
                     <div class="page-num">第 {{ idx + 1 }} 页</div>
-                    <div class="full-page"><img v-if="page[0]" :src="page[0]"></div>
+                    <div class="full-page"><img v-if="page[0]" :src="page[0]" decoding="async"></div>
                 </div>
-                <div v-if="list.length===0" style="color:#999; margin-top:100px;">请在左侧添加发票</div>
-            </template>
+                <div v-if="list.length===0" class="desktop-empty">
+                    <h3>还没有发票</h3>
+                    <p>在左侧拖入或添加发票，支持 PDF、OFD 与票据图片</p>
+                </div>
+            </div>
 
-            <div v-if="view==='report'" class="paper report-paper">
+            <div v-if="view==='report'" class="view-stage-report" :class="{'is-entering-right': viewDirection==='forward'}">
+                <div class="paper report-paper">
                 <h2 style="text-align:center; margin-bottom:40px;">
                     <input v-model="settings.report_title" @blur="saveReportTitle" style="text-align:center; border:none; border-bottom:1px dashed #ccc; font-size:20px; font-weight:bold; width:200px; outline:none; background:transparent;">
                 </h2>
@@ -406,45 +628,52 @@
                     <div class="sign-item">财务审核</div>
                 </div>
             </div>
-        </div>
-    </div>
-    <div class="modal-overlay" v-if="modalType" @click="modalType=null">
-        <div class="modal-box" @click.stop>
-            <h4>{{ modalType === 'delete' ? '确认删除' : '确认清空' }}</h4>
-            <p v-if="modalType === 'delete'">确定删除「{{ modalTarget?.display_name || '未命名' }}」？<br><small style="color:#999;">文件将从磁盘永久删除</small></p>
-            <p v-else>确定清空全部 {{ list.length }} 张发票？<br><small style="color:#999;">所有文件将从磁盘永久删除，此操作不可撤销</small></p>
-            <div class="modal-btns">
-                <button style="background:#f5f5f5; color:#666;" @click="modalType=null">取消</button>
-                <button style="background:#ff3b30; color:#fff;" @click="confirmAction">确认</button>
             </div>
         </div>
     </div>
+    <Transition name="ib-modal">
+    <div class="modal-overlay" v-if="modalType" @click="modalType=null">
+        <div class="modal-box" role="dialog" aria-modal="true" @click.stop>
+            <h4>{{ modalType === 'delete' ? '确认删除' : '确认清空' }}</h4>
+            <p v-if="modalType === 'delete'">确定删除「{{ modalTarget?.display_name || '未命名' }}」？<br><small style="color:var(--text-muted);">文件将从磁盘永久删除</small></p>
+            <p v-else>确定清空全部 {{ list.length }} 张发票？<br><small style="color:var(--text-muted);">所有文件将从磁盘永久删除，此操作不可撤销</small></p>
+            <div class="modal-btns">
+                <button class="btn btn-print" @click="modalType=null">取消</button>
+                <button class="btn" style="background:var(--danger); color:#fff;" @click="confirmAction">确认</button>
+            </div>
+        </div>
+    </div>
+    </Transition>
     <!-- 批量移动弹窗 -->
+    <Transition name="ib-modal">
     <div class="modal-overlay" v-if="showBatchMove" @click="showBatchMove=false">
-        <div class="modal-box" @click.stop>
+        <div class="modal-box" role="dialog" aria-modal="true" @click.stop>
             <h4>移动到批次</h4>
-            <div v-for="b in batches" :key="b.id" style="padding:8px 12px; cursor:pointer; border-radius:6px; font-size:13px;" @click="batchMoveTo(b.id)" @mouseover="$event.target.style.background='#f5f5f5'" @mouseout="$event.target.style.background=''">
+            <div v-for="b in batches" :key="b.id" class="batch-move-item" @click="batchMoveTo(b.id)">
                 {{ b.name }}
             </div>
-            <div style="padding:8px 12px; cursor:pointer; border-radius:6px; font-size:13px; color:#999;" @click="batchMoveTo('')">
+            <div class="batch-move-item" style="color:var(--text-muted);" @click="batchMoveTo('')">
                 未分组
             </div>
         </div>
     </div>
+    </Transition>
     <!-- 详情抽屉 -->
+    <Transition name="ib-drawer">
     <div class="detail-overlay" v-if="detailOpen && selectedInvoice" @click="detailOpen=false">
         <div class="detail-drawer" @click.stop>
             <div class="detail-header">
                 <h4>发票详情</h4>
-                <div style="display:flex; gap:4px;">
+                <div style="display:flex; gap:4px; align-items:center;">
                     <button class="btn btn-print" style="height:26px; padding:0 8px; font-size:11px;" @click="openFile(selectedInvoice)">打开文件</button>
                     <button class="btn btn-print" style="height:26px; padding:0 6px; font-size:11px;" @click="prevInvoice">&lt;</button>
                     <button class="btn btn-print" style="height:26px; padding:0 6px; font-size:11px;" @click="nextInvoice">&gt;</button>
-                    <i style="cursor:pointer; color:#999; font-style:normal; font-size:16px; margin-left:4px;" @click="detailOpen=false">✕</i>
+                    <button type="button" class="icon-close" @click="detailOpen=false" aria-label="关闭">✕</button>
                 </div>
             </div>
-            <div class="detail-body">
-                <div style="font-size:11px; color:#999; font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid #f0f0f0;">基本信息</div>
+            <Transition name="ib-detail-swap" mode="out-in">
+            <div class="detail-body" :key="selectedInvoice.id">
+                <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--border);">基本信息</div>
                 <div class="df"><label>显示名称</label><input v-model="selectedInvoice.display_name" @blur="saveDetail"></div>
                 <div class="df"><label>费用分类</label>
                     <select v-model="selectedInvoice.category" @change="saveDetail">
@@ -452,7 +681,7 @@
                     </select>
                 </div>
                 <div class="df"><label>金额</label><input type="number" step="0.01" v-model.number="selectedInvoice.amount" @blur="saveDetail"></div>
-                <div style="font-size:11px; color:#999; font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid #f0f0f0;">发票信息</div>
+                <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--border);">发票信息</div>
                 <div class="df"><label>发票号码</label><input v-model="selectedInvoice.invoice_number" @blur="saveDetail"></div>
                 <div class="df"><label>销售方</label><input v-model="selectedInvoice.seller_name" @blur="saveDetail"></div>
                 <div class="df"><label>单据类型</label><input :value="selectedInvoice.document_type" class="ro" readonly></div>
@@ -460,7 +689,7 @@
                 <div class="df"><label>费用开始日期</label><input v-model="selectedInvoice.date_start" @blur="saveDetail" placeholder="YYYY-MM-DD"></div>
                 <div class="df"><label>费用结束日期</label><input v-model="selectedInvoice.date_end" @blur="saveDetail" placeholder="YYYY-MM-DD"></div>
                 <div class="df"><label>路线</label><input v-model="selectedInvoice.route" @blur="saveDetail"></div>
-                <div style="font-size:11px; color:#999; font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid #f0f0f0;">状态与分类</div>
+                <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin:12px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--border);">状态与分类</div>
                 <div class="df"><label>所属批次</label>
                     <select v-model="selectedInvoice.batch_id" @change="saveDetail">
                         <option value="">未分组</option>
@@ -480,10 +709,10 @@
                 <div class="df">
                     <label>置信度</label>
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <div style="flex:1; height:6px; background:#eee; border-radius:3px; overflow:hidden;">
-                            <div :style="{width:((selectedInvoice.confidence||0)*100)+'%',height:'100%',background:(selectedInvoice.confidence||0)>=0.9?'#67c23a':(selectedInvoice.confidence||0)>=0.7?'#e6a23c':'#f56c6c','border-radius':'3px'}"></div>
+                        <div class="confidence-track">
+                            <div class="confidence-fill" :style="{width:((selectedInvoice.confidence||0)*100)+'%',background:(selectedInvoice.confidence||0)>=0.9?'#34c759':(selectedInvoice.confidence||0)>=0.7?'#e6a23c':'#ff3b30'}"></div>
                         </div>
-                        <span style="font-size:12px;">{{((selectedInvoice.confidence||0)*100).toFixed(0)}}%</span>
+                        <span style="font-size:12px; font-variant-numeric:tabular-nums;">{{((selectedInvoice.confidence||0)*100).toFixed(0)}}%</span>
                     </div>
                 </div>
                 <div class="df" v-if="selectedInvoice.matched_evidence && selectedInvoice.matched_evidence.length">
@@ -495,53 +724,58 @@
                     <div><span class="risk-tag" v-for="r in selectedInvoice.risk_points" :key="r">{{r}}</span></div>
                 </div>
             </div>
+            </Transition>
             <div class="detail-footer">
                 <button class="btn btn-dl" @click="confirmInvoice">确认无误</button>
-                <button class="btn btn-print" style="margin-left:auto; color:#f56c6c;" @click="deleteInvoice">删除</button>
+                <button class="btn btn-print" style="margin-left:auto; color:var(--danger);" @click="deleteInvoice">删除</button>
             </div>
         </div>
     </div>
+    </Transition>
     <!-- 统计面板 -->
+    <Transition name="ib-drawer">
     <div class="settings-overlay" v-if="statsOpen" @click="statsOpen=false">
         <div class="settings-drawer" @click.stop style="width:420px;">
-            <h3>统计概览 <i style="cursor:pointer; color:#999; font-style:normal;" @click="statsOpen=false">✕</i></h3>
+            <h3>统计概览 <button type="button" class="icon-close" @click="statsOpen=false" aria-label="关闭">✕</button></h3>
             <div v-if="statsData" class="settings-section">
                 <div style="display:flex; gap:16px; margin-bottom:16px;">
-                    <div style="flex:1; background:#f8f9fa; padding:12px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:bold; color:#007AFF;">{{ statsData.total_count }}</div>
-                        <div style="font-size:11px; color:#999;">发票总数</div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:var(--accent);">{{ statsData.total_count }}</div>
+                        <div style="font-size:11px; color:var(--text-muted);">发票总数</div>
                     </div>
-                    <div style="flex:1; background:#f8f9fa; padding:12px; border-radius:8px; text-align:center;">
-                        <div style="font-size:20px; font-weight:bold; color:#67c23a;">¥{{ statsData.total_amount?.toFixed(2) }}</div>
-                        <div style="font-size:11px; color:#999;">总金额</div>
+                    <div class="stat-box">
+                        <div class="stat-num" style="color:#34c759;">¥{{ statsData.total_amount?.toFixed(2) }}</div>
+                        <div style="font-size:11px; color:var(--text-muted);">总金额</div>
                     </div>
                 </div>
                 <label>分类统计</label>
-                <div v-for="(info, cat) in statsData.categories" :key="cat" style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px; border-bottom:1px solid #f0f0f0;">
+                <div v-for="(info, cat) in statsData.categories" :key="cat" style="display:flex; justify-content:space-between; padding:5px 0; font-size:12px; border-bottom:1px solid var(--border);">
                     <span>{{ cat }}</span>
-                    <span>{{ info.count }}张 / ¥{{ info.total.toFixed(2) }}</span>
+                    <span style="font-variant-numeric:tabular-nums;">{{ info.count }}张 / ¥{{ info.total.toFixed(2) }}</span>
                 </div>
                 <div v-if="statsData.top_sellers && statsData.top_sellers.length" style="margin-top:16px;">
                     <label>销售方排名</label>
-                    <div v-for="(s, idx) in statsData.top_sellers.slice(0,10)" :key="idx" style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px; border-bottom:1px solid #f0f0f0;">
+                    <div v-for="(s, idx) in statsData.top_sellers.slice(0,10)" :key="idx" style="display:flex; justify-content:space-between; padding:5px 0; font-size:12px; border-bottom:1px solid var(--border);">
                         <span>{{ s.name.slice(0,20) }}</span>
-                        <span>{{ s.count }}张 / ¥{{ s.total.toFixed(2) }}</span>
+                        <span style="font-variant-numeric:tabular-nums;">{{ s.count }}张 / ¥{{ s.total.toFixed(2) }}</span>
                     </div>
                 </div>
                 <div v-if="statsData.months && Object.keys(statsData.months).length" style="margin-top:16px;">
                     <label>月度统计</label>
-                    <div v-for="(info, month) in statsData.months" :key="month" style="display:flex; justify-content:space-between; padding:4px 0; font-size:12px; border-bottom:1px solid #f0f0f0;">
+                    <div v-for="(info, month) in statsData.months" :key="month" style="display:flex; justify-content:space-between; padding:5px 0; font-size:12px; border-bottom:1px solid var(--border);">
                         <span>{{ month }}</span>
-                        <span>{{ info.count }}张 / ¥{{ info.total.toFixed(2) }}</span>
+                        <span style="font-variant-numeric:tabular-nums;">{{ info.count }}张 / ¥{{ info.total.toFixed(2) }}</span>
                     </div>
                 </div>
             </div>
-            <div v-else style="text-align:center; color:#999; padding:40px;">加载中...</div>
+            <div v-else style="text-align:center; color:var(--text-muted); padding:40px;">加载中…</div>
         </div>
     </div>
+    </Transition>
+    <Transition name="ib-drawer">
     <div class="settings-overlay" v-if="settingsOpen" @click="settingsOpen=false">
         <div class="settings-drawer" @click.stop>
-            <h3>设置 <i style="cursor:pointer; color:#999; font-style:normal;" @click="settingsOpen=false">✕</i></h3>
+            <h3>设置 <button type="button" class="icon-close" @click="settingsOpen=false" aria-label="关闭">✕</button></h3>
             <div class="settings-section">
                 <label>报销单标题</label>
                 <input type="text" v-model="settings.report_title" @blur="saveReportTitle">
@@ -552,7 +786,7 @@
             </div>
             <div class="settings-section">
                 <label style="margin-bottom:8px;">单页打印（专票×2）</label>
-                <label style="font-size:13px; font-weight:normal; cursor:pointer;">
+                <label style="font-size:13px; font-weight:normal; cursor:pointer; display:flex; align-items:center; gap:6px;">
                     <input type="checkbox" v-model="dupSpecial" style="cursor:pointer;"> 专票勾选后单页打印2份
                 </label>
             </div>
@@ -560,7 +794,7 @@
                 <label>发票标签</label>
                 <div style="display:flex; gap:6px; margin-bottom:10px;">
                     <input type="text" v-model="newCategory" placeholder="输入新标签名称" @keyup.enter="addCategory" style="flex:1;">
-                    <button @click="addCategory" style="border:none; background:#007AFF; color:#fff; border-radius:6px; padding:8px 16px; font-size:13px; cursor:pointer; white-space:nowrap;">添加</button>
+                    <button class="btn btn-dl" @click="addCategory">添加</button>
                 </div>
                 <div>
                     <span v-for="cat in settings.categories" :key="cat" class="cat-chip">
@@ -570,22 +804,22 @@
                 </div>
             </div>
             <div class="settings-section">
-                <label>分类学习规则 <span v-if="learnRules.length" style="font-weight:normal; color:#999;">({{learnRules.length}}条)</span></label>
-                <div v-if="learnRules.length === 0" style="font-size:12px; color:#ccc;">暂无规则，手动修改分类后自动学习</div>
-                <div v-for="(r, idx) in learnRules" :key="idx" style="font-size:11px; padding:4px 0; border-bottom:1px solid #f0f0f0; display:flex; justify-content:space-between; align-items:center;">
+                <label>分类学习规则 <span v-if="learnRules.length" style="font-weight:normal; color:var(--text-muted);">({{learnRules.length}}条)</span></label>
+                <div v-if="learnRules.length === 0" style="font-size:12px; color:var(--text-muted);">暂无规则，手动修改分类后自动学习</div>
+                <div v-for="(r, idx) in learnRules" :key="idx" style="font-size:11px; padding:4px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
                     <span>{{ r.seller_name || r.title || '未知' }} → {{ r.correct_category }}</span>
-                    <i style="cursor:pointer; color:#ccc; font-style:normal;" @click="deleteRule(idx)">×</i>
+                    <button type="button" class="icon-close" style="width:20px;height:20px;font-size:12px;" @click="deleteRule(idx)">×</button>
                 </div>
-                <button v-if="learnRules.length" class="btn btn-print" style="height:24px; padding:0 8px; font-size:11px; margin-top:6px; color:#f56c6c;" @click="clearRules">清空全部</button>
+                <button v-if="learnRules.length" class="btn btn-print" style="height:24px; padding:0 8px; font-size:11px; margin-top:6px; color:var(--danger);" @click="clearRules">清空全部</button>
             </div>
             <div class="settings-section">
                 <label>收件箱监听</label>
-                <div style="font-size:11px; color:#999; margin-bottom:6px;">设置文件夹后自动导入新发票（每30秒扫描）</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">设置文件夹后自动导入新发票（每30秒扫描）</div>
                 <div style="display:flex; gap:6px;">
-                    <input type="text" v-model="inboxDir" placeholder="如 D:\发票收件箱" style="flex:1; border:1px solid #E5E6EB; border-radius:6px; padding:6px 10px; font-size:12px; outline:none;">
+                    <input type="text" v-model="inboxDir" placeholder="如 D:\发票收件箱" style="flex:1; border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:12px; outline:none; background:var(--surface); color:var(--text);">
                     <button class="btn btn-print" style="height:30px; padding:0 10px; font-size:11px;" @click="saveInboxDir">保存</button>
                 </div>
-                <div v-if="settings.inbox_dir" style="font-size:11px; color:#67c23a; margin-top:4px;">✓ 监听中：{{ settings.inbox_dir }}</div>
+                <div v-if="settings.inbox_dir" style="font-size:11px; color:#34c759; margin-top:4px;">✓ 监听中：{{ settings.inbox_dir }}</div>
             </div>
             <div class="settings-section">
                 <label>数据管理</label>
@@ -597,6 +831,7 @@
             </div>
         </div>
     </div>
+    </Transition>
 </div>
 
 <script>
@@ -605,24 +840,164 @@
         document.getElementById('err-bar').innerText = "错误: " + msg;
     }
 
-    function showToast(msg, type='warn') {
-        const box = document.getElementById('toastBox');
-        const t = document.createElement('div');
-        t.className = 'toast toast-' + type;
-        t.textContent = msg;
-        box.appendChild(t);
-        setTimeout(() => t.remove(), 3000);
+    function prefersReducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
-    const { createApp, ref, computed, onMounted, watch } = Vue;
+    function dismissToast(t) {
+        if (!t || !t.isConnected || t.classList.contains('is-leaving')) return;
+        if (prefersReducedMotion()) { t.remove(); return; }
+        t.classList.remove('is-shown');
+        t.classList.add('is-leaving');
+        let done = false;
+        const finish = () => { if (done) return; done = true; t.remove(); };
+        t.addEventListener('transitionend', finish, { once: true });
+        setTimeout(finish, 240);
+    }
+
+    function showToast(msg, type='warn') {
+        const box = document.getElementById('toastBox');
+        if (!box) return;
+        const t = document.createElement('div');
+        t.className = 'toast toast-' + type;
+        t.setAttribute('role', 'status');
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        const paths = type === 'ok'
+            ? ['M20 6 9 17l-5-5']
+            : type === 'err'
+                ? ['M18 6 6 18', 'm6 6 12 12']
+                : ['M12 9v4', 'M12 17h.01', 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z'];
+        for (const d of paths) {
+            const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            p.setAttribute('d', d);
+            svg.appendChild(p);
+        }
+        const span = document.createElement('span');
+        span.textContent = msg;
+        t.append(svg, span);
+        box.appendChild(t);
+        requestAnimationFrame(() => t.classList.add('is-shown'));
+        const active = [...box.querySelectorAll('.toast:not(.is-leaving)')];
+        if (active.length > 4) dismissToast(active[0]);
+        setTimeout(() => dismissToast(t), 3000);
+    }
+
+    function createNumberAnimator(getCur, setVal, duration = 260) {
+        let rafId = 0, current = Number(getCur()) || 0, target = current;
+        const stop = () => { if (rafId) cancelAnimationFrame(rafId); rafId = 0; };
+        const updateTo = (next) => {
+            const val = Number(next) || 0;
+            if (Math.abs(val - target) < 0.0001 && !rafId) { current = val; setVal(val); return; }
+            target = val;
+            if (prefersReducedMotion()) { stop(); current = val; setVal(val); return; }
+            const start = current, delta = val - start;
+            if (Math.abs(delta) < 0.0001) { stop(); current = val; setVal(val); return; }
+            stop();
+            const t0 = performance.now();
+            const tick = (now) => {
+                const p = Math.min(1, Math.max(0, (now - t0) / duration));
+                current = start + delta * (1 - Math.pow(1 - p, 3));
+                setVal(current);
+                if (p < 1) rafId = requestAnimationFrame(tick);
+                else { rafId = 0; current = target; setVal(target); }
+            };
+            rafId = requestAnimationFrame(tick);
+        };
+        return { updateTo, stop };
+    }
+
+    function bindSegmentedThumb(container, activeSel = '.active') {
+        if (!container) return () => {};
+        const thumb = container.querySelector('.seg-thumb');
+        if (!thumb) return () => {};
+        let init = false, rafId = 0;
+        const sync = (instant = false) => {
+            if (!container.isConnected) return;
+            const active = container.querySelector(activeSel);
+            if (!active) { thumb.style.opacity = '0'; return; }
+            const x = active.offsetLeft, w = active.offsetWidth;
+            if (w <= 0) return;
+            if (instant || !init || prefersReducedMotion()) thumb.classList.add('is-instant');
+            else thumb.classList.remove('is-instant');
+            thumb.style.opacity = '1';
+            thumb.style.width = w + 'px';
+            thumb.style.transform = `translate3d(${x}px, 0, 0)`;
+            if (instant || !init) { void thumb.offsetWidth; thumb.classList.remove('is-instant'); init = true; }
+        };
+        const sched = (instant = false) => {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => { rafId = 0; sync(instant); });
+        };
+        sync(true);
+        const mo = new MutationObserver(() => sched(false));
+        mo.observe(container, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => sched(true)) : null;
+        ro?.observe(container);
+        return () => { if (rafId) cancelAnimationFrame(rafId); mo.disconnect(); ro?.disconnect(); };
+    }
+
+    function bindWorkspacePaperScale(ws) {
+        if (!ws) return () => {};
+        let rafId = 0;
+        const apply = () => {
+            const pad = window.innerWidth <= 760 ? 24 : 56;
+            const scale = Math.min(1, Math.max(0.32, Math.max(240, ws.clientWidth - pad) / 794));
+            ws.style.setProperty('--ib-paper-zoom', String(Math.round(scale * 1000) / 1000));
+        };
+        apply();
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => { rafId = 0; apply(); });
+        }) : null;
+        ro?.observe(ws);
+        return () => { if (rafId) cancelAnimationFrame(rafId); ro?.disconnect(); };
+    }
+
+    const rollNumberDirective = {
+        mounted(el, binding) {
+            const cfg = typeof binding.value === 'object' && binding.value !== null ? binding.value : { value: binding.value };
+            const decimals = Number.isInteger(cfg.decimals) ? cfg.decimals : 0;
+            const prefix = cfg.prefix || '';
+            const fmt = v => prefix + (decimals === 0 ? Math.round(v) : Number(v || 0)).toFixed(decimals);
+            const init = Number(cfg.value) || 0;
+            el.textContent = fmt(init);
+            let cur = init;
+            el._ibRollTarget = init;
+            el._ibRollAnim = createNumberAnimator(() => cur, v => { cur = v; el.textContent = fmt(v); }, Number(cfg.duration) || 260);
+        },
+        updated(el, binding) {
+            const cfg = typeof binding.value === 'object' && binding.value !== null ? binding.value : { value: binding.value };
+            const next = Number(cfg.value) || 0;
+            if (next === el._ibRollTarget) return;
+            el._ibRollTarget = next;
+            el._ibRollAnim?.updateTo(next);
+        },
+        unmounted(el) { el._ibRollAnim?.stop(); el._ibRollAnim = null; }
+    };
+
+    function onCardBeforeLeave(el) {
+        if (!el) return;
+        el.style.top = el.offsetTop + 'px';
+        el.style.left = el.offsetLeft + 'px';
+        el.style.width = el.offsetWidth + 'px';
+        el.style.height = el.offsetHeight + 'px';
+    }
+
+    const { createApp, ref, computed, onMounted, onUnmounted, watch } = Vue;
 
     createApp({
         setup() {
             const list = ref([]);
             const view = ref('preview');
+            const viewDirection = ref('forward');
             const uploading = ref(false);
             const pages = ref([]);
             const dragIdx = ref(-1);
+            const dragHover = ref('');
+            const pingedId = ref('');
+            const pingedPage = ref(-1);
+            const recentAddedIds = ref([]);
             const associationOpen = ref('');
             const dragOver = ref(false);
             const searchText = ref('');
@@ -683,6 +1058,7 @@
             const doUpload = async (files) => {
                 uploading.value = true;
                 let okCount = 0;
+                const addedIds = [];
                 const arr = Array.from(files);
                 for(let file of arr) {
                     const fd = new FormData(); fd.append('file', file);
@@ -693,12 +1069,18 @@
                         else showToast('上传失败：' + (err.error || file.name), 'err');
                         continue;
                     }
-                    list.value.push(await res.json());
+                    const added = await res.json();
+                    list.value.push(added);
+                    addedIds.push(added.id);
                     okCount++;
                 }
                 if(okCount > 0) showToast('已添加 ' + okCount + ' 张发票', 'ok');
                 uploading.value = false;
                 await load();
+                if (addedIds.length) {
+                    recentAddedIds.value = addedIds;
+                    setTimeout(() => { recentAddedIds.value = []; }, 1200);
+                }
             };
 
             const handleUpload = (e) => { doUpload(e.target.files); e.target.value = ''; };
@@ -747,16 +1129,27 @@
                 refreshPreview();
             };
 
+            let previewSeq = 0;
             const refreshPreview = async () => {
-                if(list.value.length === 0) { pages.value = []; pageMap.value = {}; return; }
+                const seq = ++previewSeq;
+                const loadingEl = document.getElementById('loading');
+                if(list.value.length === 0) {
+                    pages.value = []; pageMap.value = {};
+                    loadingEl?.classList.remove('is-visible');
+                    return;
+                }
                 if(view.value === 'preview') {
-                    document.getElementById('loading').style.display = 'block';
-                    const ids = filteredList.value.map(i => i.id);
-                    const res = await fetch('/api/render_pages?t=' + Date.now(), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids, duplicate_special: dupSpecial.value})});
-                    const data = await res.json();
-                    pages.value = data.images.map(img => [img]);
-                    pageMap.value = data.page_map || {};
-                    document.getElementById('loading').style.display = 'none';
+                    loadingEl?.classList.add('is-visible');
+                    try {
+                        const ids = filteredList.value.map(i => i.id);
+                        const res = await fetch('/api/render_pages?t=' + Date.now(), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids, duplicate_special: dupSpecial.value})});
+                        const data = await res.json();
+                        if (seq !== previewSeq) return;
+                        pages.value = data.images.map(img => [img]);
+                        pageMap.value = data.page_map || {};
+                    } finally {
+                        if (seq === previewSeq) loadingEl?.classList.remove('is-visible');
+                    }
                 }
             };
 
@@ -794,7 +1187,11 @@
                 return arr;
             });
 
-            const changeView = (v) => { view.value = v; if(v === 'preview') refreshPreview(); };
+            const changeView = (v) => {
+                if (view.value !== v) viewDirection.value = v === 'report' ? 'forward' : 'backward';
+                view.value = v;
+                if(v === 'preview') refreshPreview();
+            };
             const update = async (item) => { const res = await fetch('/api/update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(item)}); if(!res.ok) { showToast('保存失败','err'); return; } await load(); };
             const del = (item) => { modalType.value = 'delete'; modalTarget.value = item; };
             const clearAll = () => { if(list.value.length === 0) return; modalType.value = 'clear'; modalTarget.value = null; };
@@ -981,7 +1378,7 @@
                 if(warnings.length && !confirm('有 '+warnings.length+' 份行程单未关联或金额不一致，仍然生成？')) return;
                 const overlay = document.getElementById('print-overlay');
                 overlay.querySelector('span').innerText = '正在生成高清 PDF...';
-                overlay.style.display = 'flex';
+                overlay.classList.add('is-visible');
                 try {
                     const ids = filteredList.value.map(i=>i.id);
                     const res = await fetch('/api/download_pdf', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,duplicate_special:dupSpecial.value})});
@@ -989,7 +1386,7 @@
                     const data = await res.json();
                     window.open(data.url+'?t='+Date.now(),'_blank');
                 } catch(e) { showToast(e.message,'err'); }
-                finally { overlay.style.display = 'none'; }
+                finally { overlay.classList.remove('is-visible'); }
             };
             const doPrint = () => { if(view.value==='report') window.print(); else doDownload(); };
 
@@ -1013,8 +1410,10 @@
                 if (view.value !== 'preview') return;
                 const pageIdx = pageMap.value[itemId];
                 if(pageIdx === undefined) return;
+                pingedPage.value = pageIdx;
+                setTimeout(() => { if (pingedPage.value === pageIdx) pingedPage.value = -1; }, 1400);
                 const el = document.getElementById('page-' + pageIdx);
-                if(el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if(el) el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
             };
 
             const grouped = computed(() => {
@@ -1036,30 +1435,56 @@
                 return s + amt;
             }, 0));
 
+            const cardTransitionName = computed(() => (
+                filteredList.value.length <= 40 && !searchText.value && !filterCat.value && !filterStatus.value && !filterDateFrom.value && !filterDateTo.value && !filterAmountMin.value && !filterAmountMax.value
+            ) ? 'ib-card' : 'ib-card-lite');
+
             const setAssociation = async (item, parent_id, retry=false) => {
                 const res = await fetch('/api/associate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:item.id,parent_id,retry})});
                 if(!res.ok) { showToast((await res.json()).error, 'err'); return; }
                 associationOpen.value = '';
                 await load();
             };
-            const dragStart = id => dragIdx.value = id;
-            const dragEnter = () => {};
+            const dragStart = id => { dragIdx.value = id; dragHover.value = ''; };
+            const dragEnter = id => { dragHover.value = id; };
+            const dragLeaveCard = (id, event) => {
+                if (!event?.currentTarget?.contains(event.relatedTarget) && dragHover.value === id) dragHover.value = '';
+            };
+            const dragLeaveList = event => {
+                if (!event?.currentTarget?.contains(event.relatedTarget)) dragHover.value = '';
+            };
+            const dragOverList = event => {
+                if (event?.target === event?.currentTarget) dragHover.value = '';
+            };
+            const dropIntent = item => {
+                if (!dragIdx.value || dragIdx.value === -1 || dragHover.value !== item.id || dragIdx.value === item.id) return '';
+                const source = list.value.find(r => r.id === dragIdx.value);
+                if (!source) return '';
+                const isLink = (source.category === '行程单') !== (item.category === '行程单');
+                return isLink ? 'link' : 'sort';
+            };
             const dropOnCard = async id => {
                 const source = list.value.find(r=>r.id===dragIdx.value);
                 const target = list.value.find(r=>r.id===id);
+                dragIdx.value = -1;
+                dragHover.value = '';
                 if(!source || !target || source===target) return;
                 const attachment = source.category==='行程单' ? source : target.category==='行程单' ? target : null;
                 const expense = attachment===source ? target : source;
                 if(attachment && expense.category!=='行程单') {
+                    pingedId.value = attachment.id;
+                    setTimeout(() => { if (pingedId.value === attachment.id) pingedId.value = ''; }, 1200);
                     await setAssociation(attachment, expense.id);
                 } else {
                     const rows = list.value.filter(r=>r!==source);
                     rows.splice(rows.findIndex(r=>r===target),0,source);
+                    pingedId.value = source.id;
+                    setTimeout(() => { if (pingedId.value === source.id) pingedId.value = ''; }, 1000);
                     const res = await fetch('/api/reorder', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:rows.map(r=>r.id)})});
                     if(res.ok) await load();
                 }
             };
-            const dragEnd = () => { dragIdx.value = -1; };
+            const dragEnd = () => { dragIdx.value = -1; dragHover.value = ''; };
 
             const digitUppercase = (n) => {
                 n = parseFloat(n); if(isNaN(n)) n = 0;
@@ -1089,10 +1514,33 @@
                 return result.replace(/零元/,'元').replace(/^元/,'').replace(/元整$/,'元整');
             };
 
-            onMounted(load);
-            return { associationOpen, setAssociation, dropOnCard, list, view, uploading, pages, handleUpload, handleDrop, dragOver, searchText, filterCat, filterStatus, sortBy, filteredList, update, del, clearAll, grouped, total, changeView, doPrint, doDownload, doExportCSV, dragStart, dragEnter, dragEnd, dragIdx, scrollToPage, today: new Date().toLocaleDateString(), digitUppercase, modalType, modalTarget, confirmAction, pageMap, dupSpecial, settings, onCategoryChange, applicant, newCategory, addCategory, removeCategory, saveReportTitle, settingsOpen, batches, currentBatchId, currentBatch, showNewBatch, batchCount, createBatch, selectedIds, showBatchMove, toggleSelect, batchConfirm, batchMoveTo, batchDelete, doExport, createBackup, doRestore, selectedInvoiceId, detailOpen, selectedInvoice, saveDetail, confirmInvoice, deleteInvoice, openFile, prevInvoice, nextInvoice, learnRules, loadRules, deleteRule, clearRules, importZip, importFolder, inboxDir, saveInboxDir, statsData, statsOpen, loadStats, filterDateFrom, filterDateTo, filterAmountMin, filterAmountMax, showArchived, sidebarTab };
+            let unbindMotion = [];
+            const onKeydown = (e) => {
+                if (e.key === 'Escape') {
+                    if (modalType.value) modalType.value = null;
+                    else if (showBatchMove.value) showBatchMove.value = false;
+                    else if (detailOpen.value) detailOpen.value = false;
+                    else if (settingsOpen.value) settingsOpen.value = false;
+                    else if (statsOpen.value) statsOpen.value = false;
+                }
+            };
+            onMounted(() => {
+                unbindMotion.push(
+                    bindSegmentedThumb(document.querySelector('.seg-ctrl')),
+                    bindSegmentedThumb(document.querySelector('.sidebar-seg')),
+                    bindWorkspacePaperScale(document.querySelector('.workspace'))
+                );
+                document.addEventListener('keydown', onKeydown);
+                load();
+            });
+            onUnmounted(() => {
+                unbindMotion.forEach(fn => fn && fn());
+                unbindMotion = [];
+                document.removeEventListener('keydown', onKeydown);
+            });
+            return { associationOpen, setAssociation, dropOnCard, dropIntent, dragLeaveCard, dragLeaveList, dragOverList, onCardBeforeLeave, cardTransitionName, dragHover, pingedId, pingedPage, recentAddedIds, viewDirection, list, view, uploading, pages, handleUpload, handleDrop, dragOver, searchText, filterCat, filterStatus, sortBy, filteredList, update, del, clearAll, grouped, total, changeView, doPrint, doDownload, doExportCSV, dragStart, dragEnter, dragEnd, dragIdx, scrollToPage, today: new Date().toLocaleDateString(), digitUppercase, modalType, modalTarget, confirmAction, pageMap, dupSpecial, settings, onCategoryChange, applicant, newCategory, addCategory, removeCategory, saveReportTitle, settingsOpen, batches, currentBatchId, currentBatch, showNewBatch, batchCount, createBatch, selectedIds, showBatchMove, toggleSelect, batchConfirm, batchMoveTo, batchDelete, doExport, createBackup, doRestore, selectedInvoiceId, detailOpen, selectedInvoice, saveDetail, confirmInvoice, deleteInvoice, openFile, prevInvoice, nextInvoice, learnRules, loadRules, deleteRule, clearRules, importZip, importFolder, inboxDir, saveInboxDir, statsData, statsOpen, loadStats, filterDateFrom, filterDateTo, filterAmountMin, filterAmountMax, showArchived, sidebarTab };
         }
-    }).mount('#app');
+    }).directive('roll', rollNumberDirective).mount('#app');
 </script>
 </body>
 </html>

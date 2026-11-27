@@ -1,0 +1,1179 @@
+/* Unified Apple-grade motion language, light/dark adaptive surfaces, and responsive polish. */
+
+:root {
+  --ib-ease-spring: cubic-bezier(0.22, 1.16, 0.36, 1);
+  --ib-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ib-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ib-ease-io: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --ib-dur-tap: 90ms;
+  --ib-dur-micro: 150ms;
+  --ib-dur-fast: 200ms;
+  --ib-dur-base: 260ms;
+  --ib-dur-panel: 300ms;
+
+  --ib-surface-elevated: rgba(255, 255, 255, 0.92);
+  --ib-backdrop: rgba(22, 28, 42, 0.32);
+  --ib-ping-ring: rgba(71, 100, 231, 0.42);
+  --ib-ping-soft: rgba(71, 100, 231, 0.14);
+  --ib-ok: #1f8a4c;
+  --ib-ok-soft: #eaf8f0;
+  --ib-paper-zoom: 1;
+}
+
+/* ── Global Focus & Smooth Interaction Baseline ─────────────────────────── */
+button,
+input,
+select,
+summary {
+  transition:
+    background-color var(--ib-dur-micro) var(--ib-ease-io),
+    border-color var(--ib-dur-micro) var(--ib-ease-io),
+    color var(--ib-dur-micro) var(--ib-ease-io),
+    opacity var(--ib-dur-micro) var(--ib-ease-io),
+    transform var(--ib-dur-tap) var(--ib-ease-out);
+}
+
+.btn,
+.icon-button,
+.clear-button,
+.association-toggle,
+.association-actions button,
+.seg-item {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.clear-button:active:not(:disabled),
+.association-actions button:active:not(:disabled),
+.seg-item:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+.library-heading h2 span,
+.status-bar strong,
+.money-input,
+.review-progress {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle icon spin for active upload / processing */
+.ui-icon.is-spinning {
+  animation: ib-spin 0.8s linear infinite;
+}
+
+@keyframes ib-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Segmented Control with Sliding Physical Thumb ──────────────────────── */
+.seg-ctrl {
+  position: relative;
+  isolation: isolate;
+}
+
+.seg-ctrl .seg-thumb {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  bottom: 4px;
+  border-radius: 7px;
+  background: var(--ib-seg-thumb, #fff);
+  box-shadow: 0 1px 4px rgba(38, 57, 101, 0.12), 0 0 0 0.5px rgba(38, 57, 101, 0.05);
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition:
+    transform var(--ib-dur-base) var(--ib-ease-spring),
+    width var(--ib-dur-base) var(--ib-ease-spring),
+    opacity var(--ib-dur-micro) var(--ib-ease-out);
+}
+
+.seg-ctrl .seg-thumb.is-instant {
+  transition: none !important;
+}
+
+.seg-ctrl .seg-item {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
+.seg-ctrl .seg-item.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.seg-ctrl .seg-item:hover:not(.active) {
+  color: var(--color-text);
+}
+
+/* ── Popover & Trigger Icon Micro-response ──────────────────────────────── */
+#print-options-trigger .ui-icon {
+  transition: transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+#print-options-trigger[aria-expanded="true"] .ui-icon {
+  transform: rotate(18deg) scale(1.06);
+}
+
+.popover-enter-active {
+  transform-origin: 100% 0;
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+.popover-leave-active {
+  transform-origin: 100% 0;
+  transition:
+    opacity var(--ib-dur-micro) var(--ib-ease-in),
+    transform var(--ib-dur-micro) var(--ib-ease-in);
+}
+
+.popover-enter-from,
+.popover-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.95);
+}
+
+/* ── Upload Dropzone ────────────────────────────────────────────────────── */
+.upload-area {
+  position: relative;
+  transition:
+    background-color var(--ib-dur-micro) var(--ib-ease-io),
+    border-color var(--ib-dur-micro) var(--ib-ease-io),
+    transform var(--ib-dur-base) var(--ib-ease-spring),
+    color var(--ib-dur-micro) var(--ib-ease-io);
+}
+
+.upload-area > * {
+  pointer-events: none;
+}
+
+.upload-area .ui-icon {
+  transition: transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+.upload-area:hover:not(:disabled) .ui-icon {
+  transform: scale(1.08);
+}
+
+.upload-area.drag-over {
+  transform: scale(1.015);
+  border-style: solid;
+}
+
+.upload-area.drag-over .ui-icon {
+  transform: translateY(-2px) scale(1.14);
+}
+
+.upload-area:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* ── Empty State Subtle Depth ───────────────────────────────────────────── */
+.empty-state {
+  animation: ib-fade-rise var(--ib-dur-panel) var(--ib-ease-out) both;
+}
+
+.empty-sub {
+  margin: -14px 0 22px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.empty-mark,
+.empty-mark::before {
+  transition: transform var(--ib-dur-panel) var(--ib-ease-spring);
+}
+
+.empty-state:hover .empty-mark {
+  transform: translateY(-3px);
+}
+
+.empty-state:hover .empty-mark::before {
+  transform: translate(-22px, -4px) rotate(-17deg);
+}
+
+@keyframes ib-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Invoice Card List: FLIP Reorder, Arrival Glow, Drag Intent ─────────── */
+.list {
+  contain: layout style;
+}
+
+.list-cards {
+  position: relative;
+}
+
+.card {
+  position: relative;
+  will-change: transform;
+  transition:
+    transform var(--ib-dur-base) var(--ib-ease-out),
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    background-color var(--ib-dur-micro) var(--ib-ease-io),
+    border-color var(--ib-dur-micro) var(--ib-ease-io);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 8px 20px rgba(37, 55, 89, 0.08);
+  transition: opacity var(--ib-dur-fast) var(--ib-ease-out);
+}
+
+.card:hover {
+  transform: translateY(-1px);
+}
+
+.card:hover::after {
+  opacity: 1;
+}
+
+.card:active {
+  transform: scale(0.992);
+}
+
+.card.dragging {
+  opacity: 0.42;
+  transform: scale(0.982);
+  border-style: dashed;
+}
+
+/* Distinguish magnetic link drop vs plain reorder drop */
+.card.drop-link-target {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  transform: scale(1.012);
+  box-shadow: 0 0 0 2px var(--ib-ping-ring);
+}
+
+.card.drop-link-target::before {
+  content: "松手关联";
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  z-index: 3;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  pointer-events: none;
+  animation: ib-badge-pop var(--ib-dur-fast) var(--ib-ease-spring) both;
+}
+
+.card.drop-sort-target {
+  border-color: #7b93ee;
+  box-shadow: 0 -2px 0 0 var(--color-primary);
+}
+
+@keyframes ib-badge-pop {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.card.is-just-added {
+  animation: ib-card-arrive 1.1s var(--ib-ease-out);
+}
+
+.card.is-pinged {
+  animation: ib-ping-glow 1.35s var(--ib-ease-out);
+}
+
+.paper.is-pinged::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 4;
+  animation: ib-page-ping 1.35s var(--ib-ease-out);
+}
+
+@keyframes ib-card-arrive {
+  0% {
+    box-shadow: 0 0 0 3px var(--ib-ping-ring);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes ib-ping-glow {
+  0%, 24% {
+    box-shadow: 0 0 0 3px var(--ib-ping-ring), 0 0 0 8px var(--ib-ping-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent;
+  }
+}
+
+@keyframes ib-page-ping {
+  0%, 22% {
+    box-shadow: inset 0 0 0 3px var(--color-primary);
+    background: rgba(71, 100, 231, 0.06);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+    background: transparent;
+  }
+}
+
+/* Vue TransitionGroup for card reordering, insertion, removal */
+.ib-card-move {
+  transition: transform var(--ib-dur-panel) var(--ib-ease-out);
+}
+
+.ib-card-enter-active {
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+.ib-card-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--ib-dur-micro) var(--ib-ease-in),
+    transform var(--ib-dur-fast) var(--ib-ease-in);
+}
+
+.ib-card-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.975);
+}
+
+.ib-card-leave-to {
+  opacity: 0;
+  transform: translateX(-10px) scale(0.96);
+}
+
+/* Lite transition for very large lists (>60 cards) to stay 60fps */
+.ib-card-lite-enter-active,
+.ib-card-lite-leave-active {
+  transition: opacity var(--ib-dur-micro) var(--ib-ease-out);
+}
+
+.ib-card-lite-enter-from,
+.ib-card-lite-leave-to {
+  opacity: 0;
+}
+
+/* ── Smooth Accordion for Attachment Association Panel ──────────────────── */
+.ib-collapse-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+}
+
+.ib-collapse-inner {
+  min-height: 0;
+}
+
+.ib-collapse-enter-active,
+.ib-collapse-leave-active {
+  transition:
+    grid-template-rows var(--ib-dur-base) var(--ib-ease-out),
+    opacity var(--ib-dur-fast) var(--ib-ease-out);
+}
+
+.ib-collapse-enter-from,
+.ib-collapse-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.ib-collapse-enter-active .ib-collapse-inner,
+.ib-collapse-leave-active .ib-collapse-inner {
+  transition: transform var(--ib-dur-base) var(--ib-ease-out);
+}
+
+.ib-collapse-enter-from .ib-collapse-inner,
+.ib-collapse-leave-to .ib-collapse-inner {
+  transform: translateY(-4px);
+}
+
+/* Duplicate Invoice Copy Groups */
+.invoice-copies {
+  transition:
+    border-color var(--ib-dur-micro) var(--ib-ease-io),
+    background-color var(--ib-dur-micro) var(--ib-ease-io);
+}
+
+.invoice-copies summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invoice-copies summary::-webkit-details-marker {
+  display: none;
+}
+
+.invoice-copies summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--ib-dur-fast) var(--ib-ease-spring);
+  margin-right: 2px;
+  opacity: 0.7;
+}
+
+.invoice-copies[open] summary::after {
+  transform: rotate(225deg) translateY(-1px);
+}
+
+/* ── Checkbox Pop Feedback ──────────────────────────────────────────────── */
+input[type="checkbox"] {
+  transition: transform var(--ib-dur-fast) var(--ib-ease-spring);
+}
+
+input[type="checkbox"]:checked {
+  animation: ib-check-pop 200ms var(--ib-ease-spring);
+}
+
+@keyframes ib-check-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ── Error / Invalid Input Shake ────────────────────────────────────────── */
+.is-shaking {
+  animation: ib-shake 260ms var(--ib-ease-out);
+}
+
+@keyframes ib-shake {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  48% { transform: translateX(5px); }
+  74% { transform: translateX(-3px); }
+}
+
+/* ── Directional Workspace Pane Switch & A4 Paper Appearance ────────────── */
+.view-stage-preview,
+.view-stage-report {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+.view-stage-preview.is-entering-left {
+  animation: ib-view-from-left var(--ib-dur-base) var(--ib-ease-out) both;
+}
+
+.view-stage-report.is-entering-right {
+  animation: ib-view-from-right var(--ib-dur-base) var(--ib-ease-out) both;
+}
+
+@keyframes ib-view-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ib-view-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.a4-page {
+  animation: ib-paper-in var(--ib-dur-panel) var(--ib-ease-out) both;
+  animation-delay: calc(min(var(--ib-stagger, 0), 4) * 32ms);
+  transition: box-shadow var(--ib-dur-fast) var(--ib-ease-out);
+}
+
+@keyframes ib-paper-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.full-page img {
+  transition: opacity var(--ib-dur-fast) var(--ib-ease-out);
+}
+
+/* Responsive paper scaling so A4 never clips/overflows on narrow windows or phones */
+@media screen {
+  .workspace .paper,
+  .workspace .report-paper {
+    zoom: var(--ib-paper-zoom, 1);
+  }
+}
+
+/* ── Modals (Delete / Clear / Pre-export Review) ────────────────────────── */
+.modal-overlay {
+  background: var(--ib-backdrop);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.ib-modal-enter-active {
+  transition: opacity var(--ib-dur-fast) var(--ib-ease-out);
+}
+
+.ib-modal-leave-active {
+  transition: opacity var(--ib-dur-micro) var(--ib-ease-in);
+}
+
+.ib-modal-enter-from,
+.ib-modal-leave-to {
+  opacity: 0;
+}
+
+.ib-modal-enter-active .modal-box {
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+.ib-modal-leave-active .modal-box {
+  transition:
+    opacity var(--ib-dur-micro) var(--ib-ease-in),
+    transform var(--ib-dur-micro) var(--ib-ease-in);
+}
+
+.ib-modal-enter-from .modal-box {
+  opacity: 0;
+  transform: translateY(10px) scale(0.955);
+}
+
+.ib-modal-leave-to .modal-box {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+}
+
+.review-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* ── Loading Pill & Print Overlay (Smooth Visibility instead of display:none) ─ */
+#loading {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 10px) scale(0.96);
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring),
+    visibility 0s linear var(--ib-dur-fast);
+}
+
+#loading.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring),
+    visibility 0s;
+}
+
+#loading .loading-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8aa2ff;
+  animation: ib-pulse-dot 1s var(--ib-ease-io) infinite;
+}
+
+@keyframes ib-pulse-dot {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+#print-overlay {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    visibility 0s linear var(--ib-dur-fast);
+}
+
+#print-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    visibility 0s;
+}
+
+#print-overlay .print-dialog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 32px;
+  border-radius: 16px;
+  background: var(--ib-surface-elevated);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 18px 44px rgba(24, 34, 58, 0.14);
+  transform: translateY(8px) scale(0.96);
+  transition: transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+#print-overlay.is-visible .print-dialog-card {
+  transform: translateY(0) scale(1);
+}
+
+#print-overlay span {
+  font-variant-numeric: tabular-nums;
+}
+
+.print-progress-track {
+  width: 220px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.print-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transform-origin: left center;
+  transform: scaleX(var(--ib-print-progress, 0.12));
+  transition: transform 220ms var(--ib-ease-out);
+}
+
+.print-tip {
+  margin: 4px 0 0;
+  max-width: 280px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.print-fallback-btn {
+  margin-top: 2px;
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* ── Floating Toasts ────────────────────────────────────────────────────── */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(12px) scale(0.95);
+  transition:
+    opacity var(--ib-dur-fast) var(--ib-ease-out),
+    transform var(--ib-dur-base) var(--ib-ease-spring);
+}
+
+.toast.is-shown {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition:
+    opacity var(--ib-dur-micro) var(--ib-ease-in),
+    transform var(--ib-dur-fast) var(--ib-ease-in);
+}
+
+.toast .toast-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.toast-ok {
+  color: var(--ib-ok);
+  border-color: rgba(31, 138, 76, 0.25);
+}
+
+/* ── Responsive Refinements (Tablet / Narrow Window / Mobile) ───────────── */
+@media (max-width: 1200px) {
+  .workspace {
+    align-items: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .brand {
+    min-width: 0;
+    gap: 8px;
+  }
+  .brand h1 {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  .app-version {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  .seg-ctrl .seg-item {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .workspace {
+    align-items: center;
+    padding: 16px 12px;
+    gap: 18px;
+  }
+  .view-stage-preview,
+  .view-stage-report {
+    gap: 18px;
+  }
+  .card {
+    padding: 8px 10px;
+  }
+  .association-actions button {
+    min-height: 30px;
+    padding: 4px 10px;
+  }
+  .print-options {
+    position: fixed;
+    top: 62px;
+    right: 12px;
+    left: auto;
+    width: min(260px, calc(100vw - 24px));
+  }
+  .print-options.popover-enter-active,
+  .print-options.popover-leave-active {
+    transform-origin: top right;
+  }
+}
+
+/* ── Dark Mode (Apple System Appearance Adaptive) ───────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0f131b;
+    --color-surface: #161b24;
+    --color-surface-soft: #202736;
+    --color-border: rgba(255, 255, 255, 0.09);
+    --color-text: #eef2fa;
+    --color-text-secondary: #a2aec4;
+    --color-text-muted: #78849d;
+    --color-primary: #6b85ff;
+    --color-primary-hover: #8298ff;
+    --color-primary-soft: rgba(107, 133, 255, 0.16);
+    --color-warning: #eab06a;
+    --color-warning-soft: rgba(234, 176, 106, 0.14);
+    --color-danger: #e27878;
+    --color-danger-soft: rgba(226, 120, 120, 0.15);
+    --ib-surface-elevated: rgba(28, 34, 46, 0.94);
+    --ib-backdrop: rgba(5, 8, 14, 0.58);
+    --ib-ping-ring: rgba(107, 133, 255, 0.52);
+    --ib-ping-soft: rgba(107, 133, 255, 0.18);
+    --ib-seg-thumb: #283144;
+    --ib-ok: #5cd48f;
+  }
+
+  body {
+    background: radial-gradient(ellipse at top left, rgba(71, 100, 231, 0.12), transparent 55%), var(--color-bg);
+  }
+
+  #app {
+    border-color: var(--color-border);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .top-bar {
+    background: #161b24;
+  }
+
+  .sidebar {
+    background: #131821;
+  }
+
+  .main {
+    background: #0e1219;
+  }
+
+  .seg-ctrl {
+    background: #1e2533;
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .seg-item.active {
+    color: #eef2fa;
+  }
+
+  .btn {
+    background: #202736;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #dde4f2;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #283144;
+  }
+
+  .btn-primary {
+    background: #3654d1;
+    border-color: #4664e0;
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #2e49bd;
+    border-color: #3d5bd4;
+  }
+
+  .card.drop-link-target::before {
+    background: #3654d1;
+    color: #fff;
+  }
+
+  .btn-danger {
+    background: #b94a4a;
+    border-color: #c45656;
+    color: #fff;
+  }
+
+  .upload-area {
+    background: rgba(107, 133, 255, 0.1);
+    border-color: rgba(107, 133, 255, 0.36);
+    color: #9bb0ff;
+  }
+
+  .upload-area > .ui-icon {
+    color: #9bb0ff;
+  }
+
+  .upload-types {
+    color: #8896b8;
+  }
+
+  .upload-area:hover:not(:disabled),
+  .upload-area.drag-over {
+    background: rgba(107, 133, 255, 0.18);
+    border-color: var(--color-primary);
+  }
+
+  .search-bar input,
+  .search-bar select,
+  .association-control select,
+  .print-options .ofd-quality select {
+    background: #1c222e;
+    border-color: rgba(255, 255, 255, 0.11);
+    color: var(--color-text);
+  }
+
+  .sort-bar select {
+    color: var(--color-text-secondary);
+  }
+
+  .sort-bar select option {
+    background: #1c222e;
+    color: var(--color-text);
+  }
+
+  .list {
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+
+  .card {
+    background: #1c222e;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  }
+
+  .card:hover {
+    background: #202735;
+    border-color: rgba(107, 133, 255, 0.42);
+  }
+
+  .card.focused {
+    background: #222b3e;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px rgba(107, 133, 255, 0.18);
+  }
+
+  .card[data-role="attachment"] {
+    background: #181e29;
+    box-shadow: inset 2px 0 rgba(107, 133, 255, 0.5);
+  }
+
+  .card[data-role="attachment"] .money-input {
+    color: var(--color-text-secondary);
+  }
+
+  .tag-select {
+    background: #273044;
+    color: #c7d4ee;
+  }
+
+  .money-input {
+    color: #96adff;
+  }
+
+  .card-route {
+    color: #7cc08c;
+  }
+
+  .association-control {
+    border-top-color: rgba(255, 255, 255, 0.08);
+    color: var(--color-text-secondary);
+  }
+
+  .association-control label {
+    color: var(--color-text);
+  }
+
+  .association-control .association-warning {
+    color: var(--color-warning);
+  }
+
+  .association-toggle {
+    color: #8fa6ff;
+  }
+
+  .association-toggle:hover {
+    color: #b4c4ff;
+  }
+
+  .association-actions button {
+    background: #232b3b;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #dbe3f4;
+  }
+
+  .association-actions button:hover {
+    background: #2c374b;
+  }
+
+  .invoice-copies {
+    background: #191f2a;
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  .invoice-copy-group {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .status-bar {
+    background: #1c2436;
+    border-color: rgba(107, 133, 255, 0.22);
+    color: #a6b7dd;
+  }
+
+  .status-bar strong {
+    color: #9eb3ff;
+  }
+
+  .library-heading h2 span {
+    background: #252e41;
+    color: #b6c4e2;
+  }
+
+  .empty-mark {
+    background: #1d2433;
+    border-color: rgba(107, 133, 255, 0.25);
+    color: #93abff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+
+  .empty-mark::before {
+    background: #171d29;
+    border-color: rgba(107, 133, 255, 0.18);
+  }
+
+  .empty-mark::after {
+    background: rgba(155, 176, 255, 0.25);
+    box-shadow: 0 7px rgba(155, 176, 255, 0.14);
+  }
+
+  .empty-state h2 {
+    color: #e6ebf6;
+  }
+
+  .empty-state .btn {
+    background: #222a3b;
+    border-color: rgba(107, 133, 255, 0.42);
+    color: #b6c7ff;
+  }
+
+  .print-options,
+  .modal-box,
+  .toast {
+    background: #1c222e;
+    border-color: rgba(255, 255, 255, 0.11);
+    color: var(--color-text);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+  }
+
+  .page-num {
+    background: rgba(22, 27, 36, 0.85);
+    color: #c2cce0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Keep A4 document surfaces white like physical paper on a dark desk */
+  .paper,
+  .report-sheet {
+    background: #fff;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+  }
+
+  #print-overlay {
+    background: rgba(11, 14, 21, 0.82);
+    color: var(--color-text-secondary);
+  }
+
+  #loading {
+    background: #252c3b;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* ── Reduced Motion Compliance ──────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .a4-page,
+  .empty-state,
+  .view-stage-preview.is-entering-left,
+  .view-stage-report.is-entering-right {
+    animation: none !important;
+  }
+
+  .seg-ctrl .seg-thumb,
+  .ib-card-move,
+  .ib-card-enter-active,
+  .ib-card-leave-active,
+  .ib-collapse-enter-active,
+  .ib-collapse-leave-active,
+  .ib-modal-enter-active,
+  .ib-modal-leave-active,
+  .ib-modal-enter-active .modal-box,
+  .ib-modal-leave-active .modal-box,
+  .popover-enter-active,
+  .popover-leave-active,
+  .toast,
+  #loading,
+  #print-overlay,
+  #print-overlay .print-dialog-card,
+  .print-progress-fill {
+    transition: none !important;
+  }
+
+  .btn:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .clear-button:active:not(:disabled),
+  .association-actions button:active:not(:disabled),
+  .seg-item:active:not(:disabled),
+  .upload-area:active:not(:disabled),
+  .upload-area.drag-over,
+  .card:hover,
+  .card:active,
+  .card.drop-link-target,
+  .empty-state:hover .empty-mark {
+    transform: none !important;
+  }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .view-stage-report,
+  .view-stage-preview,
+  .a4-page {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .workspace .paper,
+  .workspace .report-paper {
+    zoom: 1 !important;
+  }
+}
