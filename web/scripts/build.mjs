@@ -76,6 +76,7 @@ app = app.slice(0, ofdStart) + `if(a===\`ofd\`){
 replaceOnce('let o=await oT.create(),s=[];', 'let o=await oT.create(),s=[];let overlayEl=document.querySelector(`#print-overlay`);overlayEl?.style.setProperty(`--ib-print-progress`,`0.15`);if(r.report){let p=overlayEl?.querySelector(`span`);p&&(p.textContent=`正在生成报销单…`);await appendReport(o,r.report,{render:LV.default,duplex:sx.Simplex,printScaling:ox.None});overlayEl?.style.setProperty(`--ib-print-progress`,`0.3`)}');
 replaceOnce('let d=l.groups.map(e=>[e.primary,...e.attachments]);', 'let ibProcessed=0,d=l.groups.map(e=>[e.primary,...e.attachments]);');
 replaceOnce('for(let n of e){let e=await MV(o,n,i,a);', 'let ibTotal=Math.max(1,d.reduce((s,g)=>s+g.length,0));for(let n of e){if(r.report){let p=overlayEl?.querySelector(`span`);p&&(p.textContent=`正在生成 PDF（${++ibProcessed}/${ibTotal}）`);overlayEl?.style.setProperty(`--ib-print-progress`,String((0.3+0.68*(ibProcessed/ibTotal)).toFixed(3)))}let e=await MV(o,n,i,a,{adaptive:r.adaptiveOfd===!0});');
+replaceOnce('滴滴|享道', '滴滴|嘀嘀|首汽|高德打车|运输服务\\*?客运服务|享道');
 replaceOnce('function yV(e){', 'function ibOriginalIssues(e){');
 replaceOnce('Dk.workerSrc=uj;', `function yV(e){
   const issues=ibOriginalIssues(e), bundle=_V(e);
@@ -84,7 +85,6 @@ replaceOnce('Dk.workerSrc=uj;', `function yV(e){
   }
   for(const {primary,attachments} of bundle.groups){
     for(const item of attachments){
-      if(item.association_state==='suggested') issues.push({kind:'association_suggestion',ids:[item.id],message:(item.display_name||'附件')+'与'+(primary.display_name||'费用项')+'为自动关联建议，请对照原件核对。',key:JSON.stringify(['association_suggestion',item.id,primary.id,item.amount,primary.amount,item.association_reason])});
       if(item.association_warning) issues.push({kind:'association_conflict',ids:[item.id],message:(item.display_name||'附件')+'的手动关联存在'+item.association_warning+'，请核对原件。',key:JSON.stringify(['association_conflict',item.id,primary.id,item.association_warning,item.amount,primary.amount])});
     }
   }

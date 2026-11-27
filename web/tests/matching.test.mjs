@@ -120,3 +120,11 @@ test('manual association to a nontransport expense requires extra review', () =>
   const result = resolveAssociations([expense('a', 10, { category: '住宿', recognized_text: '酒店住宿' }), trip('b', 10, { parent_id: 'a', association_origin: 'manual' })]);
   assert.match(get(result, 'b').association_warning, /费用类别可能不匹配/);
 });
+
+test('Didi VAT invoice fallback and metro-station pickup address auto-associate cleanly', () => {
+  const didiVat = { id: 'inv', category: '其他', amount: 35.5, original_name: 'dzfp_2611.pdf', recognized_text: '北京嘀嘀无限科技发展有限公司 *运输服务*客运服务费' };
+  const didiTrip = { id: 'trip', category: '行程单', amount: 35.5, original_name: '滴滴出行行程单.pdf', recognized_text: '滴滴出行行程单 上车：望京地铁站' };
+  const result = resolveAssociations([didiVat, didiTrip]);
+  assert.equal(get(result, 'trip').parent_id, 'inv');
+  assert.equal(get(result, 'trip').association_state, 'suggested');
+});

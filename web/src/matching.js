@@ -39,8 +39,9 @@ function cents(record) {
 
 function transportKind(record) {
   const text = `${record.recognized_text || ''} ${originalName(record)}`;
-  const taxi = /网约车|网络预约出租|出租汽车|出租车|打车|滴滴出行|高德打车|曹操出行/i.test(text);
-  const transit = /地铁|轨道交通|城市轨道|公交|公共汽车|轻轨/i.test(text);
+  const taxi = /网约车|网络预约出租|出租汽车|出租车|打车|约车|滴滴|嘀嘀|高德|曹操|T3出行|首汽|享道|携华|吉利优行|阳光出行|如祺出行|花小猪|嘀嗒|运输服务\*?客运/i.test(text);
+  const transitText = taxi ? text.replace(/(?:地铁|轻轨|公交)站/g, '') : text;
+  const transit = /地铁|轨道交通|城市轨道|公交|公共汽车|轻轨/i.test(transitText);
   const fromText = taxi === transit ? '' : taxi ? 'taxi' : 'transit';
   const fromCategory = record.category === '打车费' ? 'taxi' : record.category === '公共交通' ? 'transit' : '';
   if (fromCategory && fromText && fromCategory !== fromText) return 'conflict';
@@ -48,8 +49,6 @@ function transportKind(record) {
 }
 
 function edgeFor(attachment, expense) {
-  // Automatically consider only transport expenses; other types remain manually selectable.
-  if (!['打车费', '公共交通', '交通'].includes(expense.category)) return null;
   const aKind = transportKind(attachment);
   const eKind = transportKind(expense);
   if (aKind === 'conflict' || eKind === 'conflict' || (aKind && eKind && aKind !== eKind)) return null;
@@ -59,6 +58,9 @@ function edgeFor(attachment, expense) {
   const aKey = batchKey(attachment);
   const eKey = batchKey(expense);
   const sameBatch = Boolean(aKey && eKey && aKey === eKey);
+  const transportEligible = ['打车费', '公共交通', '交通'].includes(expense.category) ||
+    (['其他', '专票'].includes(expense.category) && (Boolean(eKind) || (aCents !== null && eCents !== null && aCents === eCents)));
+  if (!sameBatch && !transportEligible) return null;
   const sameAmount = aCents !== null && eCents !== null && aCents === eCents;
   if (!sameAmount && !sameBatch) return null;
   const aIndex = genericFileIndex(attachment);

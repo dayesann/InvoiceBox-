@@ -95,7 +95,7 @@
                 </div>
                 <div class="original-name" :title="'原文件名：' + item.original_name">原文件：{{ item.original_name }}</div>
                 <div class="card-meta">
-                    <span class="document-label" :title="item.association_reason || ''">{{ bundle.labels[item.id] }}{{ documentRole(item)==='attachment' ? ' · 不计金额' : '' }}{{ item.association_state==='suggested' ? ' · 自动关联待核对' : '' }}</span>
+                    <span class="document-label" :title="item.association_reason || ''">{{ bundle.labels[item.id] }}{{ documentRole(item)==='attachment' ? ' · 不计金额' : '' }}{{ item.association_state==='suggested' ? ' · 已自动关联' : '' }}</span>
                     <span class="card-route" :title="item.route" v-if="item.route && (item.category === '机票' || item.category === '火车票')">{{ item.route }}</span>
                     <button v-if="documentRole(item)==='attachment'" class="association-toggle" type="button" @click.stop="toggleAssociation(item.id)" :aria-expanded="associationOpen===item.id">关联</button>
                 </div>
@@ -107,7 +107,7 @@
                             <option value="">不关联</option>
                             <option v-for="{primary:expense} in bundle.groups" :key="expense.id" :value="expense.id">{{ expense.display_name }} · ¥{{ Number(expense.amount || 0).toFixed(2) }}{{ (item.association_candidates || []).includes(expense.id) ? '（候选）' : '' }}</option>
                         </select>
-                        <p>{{ item.association_state==='suggested' ? '建议关联：' : item.association_state==='confirmed' ? '已确认：' : '待处理：' }}{{ item.association_reason }}</p>
+                        <p>{{ item.association_state==='suggested' ? '自动关联：' : item.association_state==='confirmed' ? '已确认：' : '待处理：' }}{{ item.association_reason }}</p>
                         <p v-if="item.association_warning" class="association-warning">请核对：{{ item.association_warning }}</p>
                         <div class="association-actions">
                             <button v-if="item.association_state==='suggested'" type="button" @click="confirmAssociation(item)">确认关联</button>
