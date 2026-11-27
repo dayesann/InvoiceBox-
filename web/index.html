@@ -97,7 +97,7 @@
                 <div class="card-meta">
                     <span class="document-label" :title="item.association_reason || ''">{{ bundle.labels[item.id] }}{{ documentRole(item)==='attachment' ? ' · 不计金额' : '' }}{{ item.association_state==='suggested' ? ' · 已自动关联' : '' }}</span>
                     <span class="card-route" :title="item.route" v-if="item.route && (item.category === '机票' || item.category === '火车票')">{{ item.route }}</span>
-                    <button v-if="documentRole(item)==='attachment'" class="association-toggle" type="button" @click.stop="toggleAssociation(item.id)" :aria-expanded="associationOpen===item.id">关联</button>
+                    <button v-if="documentRole(item)==='attachment'" class="association-toggle" :class="{'is-linked': Boolean(item.parent_id)}" type="button" @click.stop="toggleAssociation(item.id)" :aria-expanded="associationOpen===item.id">{{ item.parent_id ? '调整关联' : '去关联' }}</button>
                 </div>
                 <Transition name="ib-collapse">
                 <div v-if="documentRole(item)==='attachment' && associationOpen===item.id" class="ib-collapse-wrap" @click.stop @dragstart.stop>

@@ -476,7 +476,7 @@
                 </div>
                 <div class="card-meta">
                     <span v-if="item.category==='行程单'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px" :title="item.association_reason">{{ item.parent_id ? '已关联 · ' + ((list.find(r=>r.id===item.parent_id)||{}).display_name||'') : '待关联' }} · 不计金额</span>
-                    <button v-if="item.category==='行程单'" @click.stop="associationOpen=associationOpen===item.id?'':item.id" style="border:0;background:none;color:var(--accent);cursor:pointer;font-size:11px;padding:0 2px;">关联</button>
+                    <button v-if="item.category==='行程单'" @click.stop="associationOpen=associationOpen===item.id?'':item.id" style="border:0;background:none;cursor:pointer;font-size:11px;padding:0 2px;" :style="{color: item.parent_id ? 'var(--text-muted)' : 'var(--accent)', fontWeight: item.parent_id ? 400 : 600}">{{ item.parent_id ? '调整关联' : '去关联' }}</button>
                     <span class="card-route" v-if="item.route && ['机票','火车票','公共交通'].includes(item.category)">{{ item.route }}</span>
                 </div>
                 <Transition name="ib-collapse">

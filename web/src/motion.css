@@ -391,6 +391,20 @@ summary {
 }
 
 /* ── Smooth Accordion for Attachment Association Panel ──────────────────── */
+.association-toggle {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.association-toggle.is-linked {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.association-toggle.is-linked:hover {
+  color: var(--color-primary);
+}
+
 .ib-collapse-wrap {
   display: grid;
   grid-template-rows: 1fr;
