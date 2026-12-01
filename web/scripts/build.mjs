@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dest = process.env.INVOICEBOX_OUTPUT_DIR ? path.resolve(process.env.INVOICEBOX_OUTPUT_DIR) : path.join(root, 'dist');
 const modules = path.join(root, 'node_modules');
+const version = (await readFile(path.join(root, 'VERSION'), 'utf8')).trim();
+if (!/^\d{4}\.\d{2}\.\d{2}\.\d+$/.test(version)) throw new Error('无效的网页版版本号');
 const baseline = await readFile(path.join(root, 'vendor/site-2026.11.05.1.js'));
 const hash = createHash('sha256').update(baseline).digest('hex');
 if (hash !== '0e3a116795ed38508ffadf9d344198a5b3b98febe9a845075cab81aec9bc2acd') {
@@ -132,9 +134,71 @@ replaceOnce('let n=document.getElementById(`page-`+t);n&&n.scrollIntoView', 'ibP
 replaceOnce('button:not(:disabled), input:not(:disabled)', 'button:not(:disabled), input:not(:disabled), select:not(:disabled)');
 replaceOnce('issues:j,documentRole:hV,changeCategory:V', 'issues:j,documentRole:hV,ofdDpi:ibOfdDpi,reloadInvoices:N,setAssociation:ibSetAssociation,confirmAssociation:ibConfirmAssociation,retryAssociation:ibRetryAssociation,associationOpen:ibAssociationOpen,toggleAssociation:ibToggleAssociation,dragHover:ibDragHover,dropOnCard:ibDropOnCard,dropIntent:ibDropIntent,dragLeaveCard:ibDragLeaveCard,dragLeaveList:ibDragLeaveList,dragOverList:ibDragOverList,onCardBeforeLeave:onCardBeforeLeave,cardTransitionName:ibCardTransitionName,rememberAmount:ibRememberAmount,commitAmount:ibCommitAmount,viewDirection:ibViewDir,pingedId:ibPingedId,pingedPage:ibPingedPage,recentAddedIds:ibRecentIds,changeCategory:V');
 replaceOnce('issues:j,documentRole:hV,ofdDpi:', 'issues:j,invoiceCopies:rl(()=>selectInvoiceCopies(O.value,ibDuplicateChoices.value).groups),chooseInvoiceCopies:async(key,choice)=>{if(a.value||i.value)return;ibDuplicateChoices.value.set(key,choice);await R()},documentRole:hV,ofdDpi:');
-replaceOnce('let e=`2026.11.05.1`,t=document.querySelector', 'let e=`2026.11.10.1`,t=document.querySelector');
+replaceOnce('let e=`2026.11.05.1`,t=document.querySelector', 'let e=' + JSON.stringify(version) + ',t=document.querySelector');
 replaceOnce('.mount(`#app`)', '.directive(`roll`,rollNumberDirective).mount(`#app`)');
-app = `import { resolveAssociations } from './matching.js';\nimport { selectInvoiceCopies } from './duplicate-invoices.js';\nimport { positionedInvoiceNumber } from './invoice-number.js';\nimport { readOfdQrNumber } from './ofd-invoice-qr.js';\nimport decodeQr from './jsqr.js';\nimport { suggestedDisplayName, refreshAutoName } from './auto-name.js';\nimport { planCardDrop } from './drag-association.js';\nimport { visiblePageBox, embeddedPageGeometry } from './pdf-page.js';\nimport { sourceDpiForPrint, ofdBlobCache, ofdCanvasBlob } from './ofd-output.js';\nimport { appendReport } from './report-pdf.js';\nimport { classifyDropIntent, rollNumberDirective, onCardBeforeLeave, bindSegmentedThumb, bindWorkspacePaperScale, pulseClass, showMotionToast } from './motion.js';\nwindow.addEventListener('pagehide',()=>ofdBlobCache.clear());\n` + app;
+// Legacy database cleanup must never block the in-memory invoice session.
+replaceOnce("var Fg=new Map,Ig=new Promise((e,t)=>{let n=indexedDB.deleteDatabase(`invoicebox-cloud-v1`);n.onsuccess=()=>e(),n.onerror=()=>t(n.error)});", "var Fg=new Map;try{indexedDB.deleteDatabase(`invoicebox-cloud-v1`)}catch{}");
+replaceOnce("return await Ig,structuredClone([...Fg.values()])", "return structuredClone([...Fg.values()])");
+replaceOnce("return await Ig,Fg.set", "return Fg.set");
+replaceOnce("await Ig,Fg.delete(e)", "Fg.delete(e)");
+// Keep the original when OCR fails, and keep the file picker available.
+replaceOnce("async function EV(){return CV||=(0,mV.createWorker)([`chi_sim`,`eng`],1,{workerPath:`/ocr/worker.min.js`,corePath:`/ocr/core`,langPath:`/ocr/lang`,workerBlobURL:!1}).catch(e=>{throw CV=void 0,e}),CV}async function DV(e){return(await(await EV()).recognize(e)).data.text||``}", `let ibOcrFailedInBatch = false;
+function EV() {
+  if (CV) return CV;
+  let rejectInitialization;
+  // Tesseract reports some initialization failures only through errorHandler.
+  const workerError = new Promise((_, reject) => { rejectInitialization = reject; });
+  const start = (0, mV.createWorker)(['chi_sim', 'eng'], 1, {
+    workerPath: '/ocr/worker.min.js',
+    corePath: '/ocr/core',
+    langPath: '/ocr/lang',
+    workerBlobURL: false,
+    errorHandler: rejectInitialization
+  });
+  CV = Promise.race([start, workerError]).catch(error => {
+    CV = undefined;
+    throw error;
+  });
+  return CV;
+}
+async function DV(file) {
+  if (ibOcrFailedInBatch) throw Error('本批次的自动识别暂不可用');
+  let worker, timeout, expired = false;
+  const recognize = async () => {
+    const ready = await EV();
+    if (expired) return '';
+    worker = ready;
+    return (await worker.recognize(file)).data.text || '';
+  };
+  const deadline = new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      expired = true;
+      reject(Error('自动识别超时'));
+    }, 30000);
+  });
+  try {
+    return await Promise.race([recognize(), deadline]);
+  } catch (error) {
+    ibOcrFailedInBatch = true;
+    if (worker) {
+      CV = undefined;
+      void worker.terminate().catch(console.warn);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}`);
+replaceOnce("catch(e){if(t===`ofd`)throw Error(`OFD 文件无法读取，可能下载不完整，请重新下载`);console.warn(`识别失败，可手动整理`,e)}", "catch(error){if(t===`ofd`)throw Error(`OFD 文件无法读取，可能下载不完整，请重新下载`);console.warn(`识别失败，可手动整理`,error);GV(`未能自动识别：`+e.name+`，请核对金额和类别`,`warn`)}");
+replaceOnce("if(i.some(e=>e.hash===t))return zV({code:`DUPLICATE`},409);", "const duplicate=i.find(item=>item.hash===t);if(duplicate)return zV({code:`DUPLICATE`,existing_name:duplicate.original_name||duplicate.file.name},409);");
+replaceOnce("n.value=(await e.json()).invoices,R()", "if(!e.ok)throw Error((await e.json()).error);n.value=(await e.json()).invoices,R().catch(()=>{})");
+replaceOnce("a.value=!0;let t=0,r=Array.from(e);for(let e of r){", "let t=0,r=Array.from(e);if(!r.length)return;a.value=!0;ibOcrFailedInBatch=false;try{for(let e of r){");
+replaceOnce("GV(`已跳过重复文件：`+e.name,`warn`)", "GV(`内容相同，已跳过「`+e.name+`」，保留「`+t.existing_name+`」`,`warn`)");
+// Synchronize the visible list only after the in-memory clear succeeds.
+replaceOnce("t>0&&GV(`已添加 `+t+` 份单据`,`ok`),a.value=!1,await N()}", "t>0&&GV(`已添加 `+t+` 份单据`,`ok`);await N()}finally{a.value=!1}}");
+replaceOnce("for(let e of i)await zg(e.id);return zV({ok:!0})", "Fg.clear();return zV({ok:!0})");
+replaceOnce("else f.value===`clear`&&(await HV(`/api/clear`,{method:`POST`}),n.value=[],o.value=[]);f.value=null,p.value=null}", "else if(f.value===`clear`){const result=await HV(`/api/clear`,{method:`POST`});if(!result.ok){GV(`清空失败，请重试`,`err`);return}await N()}f.value=null,p.value=null}");
+app = `import { resolveAssociations } from './matching.js';\nimport { selectInvoiceCopies } from './duplicate-invoices.js';\nimport { positionedInvoiceNumber } from './invoice-number.js';\nimport { readOfdQrNumber } from './ofd-invoice-qr.js';\nimport decodeQr from './jsqr.js';\nimport { suggestedDisplayName, refreshAutoName } from './auto-name.js';\nimport { planCardDrop } from './drag-association.js';\nimport { visiblePageBox, embeddedPageGeometry } from './pdf-page.js';\nimport { sourceDpiForPrint, ofdBlobCache, ofdCanvasBlob } from './ofd-output.js';\nimport { appendReport, clearReportCache } from './report-pdf.js';\nimport { classifyDropIntent, rollNumberDirective, onCardBeforeLeave, bindSegmentedThumb, bindWorkspacePaperScale, pulseClass, showMotionToast } from './motion.js';\nwindow.addEventListener('pagehide',()=>ofdBlobCache.clear());\n` + app;
 
 await mkdir(path.join(dest, 'assets'), { recursive: true });
 await cp(path.join(root, 'public'), dest, { recursive: true });
