@@ -1,0 +1,197 @@
+name: Release website
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Deploy and verify Preview only, or Preview then Production
+        type: choice
+        options:
+          - preview
+          - production
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: invoicebox-web-release
+  cancel-in-progress: false
+
+env:
+  PRODUCTION_URL: https://invoicebox-web.pages.dev
+  WRANGLER_VERSION: '4.50.0'
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      tag: ${{ steps.manifest.outputs.tag }}
+      version: ${{ steps.manifest.outputs.version }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+      - run: node --check dist/assets/app.js
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:smoke
+      - name: Prepare version and change notes
+        id: manifest
+        run: node scripts/release-info.mjs prepare dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-build
+          path: |
+            web/dist
+            web/release-notes.md
+          if-no-files-found: error
+
+  preview:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: invoicebox-web
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: website-build
+          path: web
+      - name: Deploy preview
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          node scripts/cloudflare-pages.mjs previous
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/invoicebox-preview.ndjson"
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy dist --project-name invoicebox-web --branch ci-preview --commit-hash "$GITHUB_SHA" --commit-message "InvoiceBox Web $VERSION preview"
+          node scripts/cloudflare-pages.mjs deployment "$WRANGLER_OUTPUT_FILE_PATH" preview
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Verify preview version and browser flow
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          node scripts/release-info.mjs verify dist "$URL"
+          npm run test:smoke -- "$URL"
+          printf '### Preview verified\n%s\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    if: inputs.target == 'production'
+    needs: [build, preview]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: invoicebox-web
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: website-build
+          path: web
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Ensure the release tag is unused
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          existing="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$existing" ]; then
+            echo "::error::The tag $TAG already exists. Bump web/VERSION and add release notes."
+            exit 1
+          fi
+      - name: Record previous production deployment
+        id: previous
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/cloudflare-pages.mjs previous
+      - name: Deploy tested artifact to production
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/invoicebox-production.ndjson"
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy dist --project-name invoicebox-web --branch main --commit-hash "$GITHUB_SHA" --commit-message "InvoiceBox Web $VERSION"
+          node scripts/cloudflare-pages.mjs deployment "$WRANGLER_OUTPUT_FILE_PATH" production
+      - name: Verify production version and browser flow
+        id: verify
+        run: |
+          node scripts/release-info.mjs verify dist "$PRODUCTION_URL"
+          npm run test:smoke -- "$PRODUCTION_URL"
+          printf '### Production verified\n%s\n' "$PRODUCTION_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore the previous production deployment on verification failure
+        if: failure() && steps.verify.outcome == 'failure'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIOUS_ID: ${{ steps.previous.outputs.id }}
+          DEPLOYED_ID: ${{ steps.deploy.outputs.id }}
+        run: node scripts/cloudflare-pages.mjs rollback "$PREVIOUS_ID" "$DEPLOYED_ID"
+
+  github-release:
+    needs: [build, production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: website-build
+          path: web
+      - name: Record the verified release on GitHub
+        working-directory: web
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+          DEPLOYMENT: ${{ needs.production.outputs.url }}
+        run: |
+          archive="InvoiceBox-web-$VERSION.zip"
+          (cd dist && zip -qr "../$archive" .)
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          printf '\n生产验证通过：%s\n\n部署地址：%s\n\n源码提交：%s\n\n验证记录：%s\n' \
+            "$PRODUCTION_URL" "$DEPLOYMENT" "$GITHUB_SHA" "$run_url" >> release-notes.md
+          gh release create "$TAG" "$archive" dist/release.json --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "InvoiceBox Web $VERSION" --notes-file release-notes.md --latest=false

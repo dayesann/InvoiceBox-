@@ -45,3 +45,5 @@ PDF 原件沿用矢量页面和原有图片，不做降采样；报销单仍按 
 ## 发布与隐私
 
 `dist` 为生成目录，不应将个人发票、识别内容、凭据或审查样本放入构建目录或提交到仓库。Cloudflare `invoicebox-web` 项目采用直接上传，GitHub 更新不会自动触发网站发布。运行 `npm ci --ignore-scripts`、`npm test` 和 `npm run build` 后，可在 Cloudflare Pages 项目中将 `web/dist` 的内容作为新部署上传；先在预览环境用合成样本验证，再发布到生产环境。原有部署保留，可用于回退。
+
+持续集成、发布凭据、生产验证与回滚见[网页版开发、测试和发布](../docs/web-release.md)。

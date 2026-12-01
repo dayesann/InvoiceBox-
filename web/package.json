@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/chi_sim": "1.0.0",
@@ -15,5 +16,8 @@
     "pdfjs-dist": "5.6.205",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
   }
 }
